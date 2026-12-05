@@ -682,3 +682,95 @@ svg rect, svg circle, svg path, svg polygon {
   filter: brightness(1.15);
   color: #ffffff;
 }
+
+/* --------------------------------------------------------------------------
+   MOBILE & TABLET RESPONSIVE LAYOUT (<= 900px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  html, body {
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  #workbench-app {
+    flex-direction: column-reverse;
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  #canvas-container {
+    width: 100%;
+    height: 46dvh;
+    min-height: 300px;
+    flex: none;
+    border-bottom: 1px solid var(--border-color);
+    touch-action: none;
+  }
+
+  #sidebar {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    border-right: none;
+    box-shadow: none;
+  }
+
+  .sidebar-header {
+    padding: 10px 14px;
+  }
+
+  .sidebar-header h1 {
+    font-size: 12px;
+  }
+
+  .sidebar-scroll {
+    overflow-y: visible;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .problem-textarea,
+  .method-select-row select,
+  .input-unit-wrap input {
+    font-size: 16px;
+  }
+
+  .btn-vctl {
+    padding: 9px 6px;
+    font-size: 11px;
+  }
+
+  .video-btn-row {
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  }
+
+  .sample-pill {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+
+  .canvas-hud {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+    padding: 3px 6px;
+  }
+
+  .hud-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .coord-readout {
+    bottom: 8px;
+    left: 8px;
+    font-size: 9px;
+  }
+
+  .ledger-table-wrap {
+    max-height: 220px;
+  }
+}

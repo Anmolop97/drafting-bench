@@ -186,11 +186,58 @@ document.addEventListener("DOMContentLoaded", () => {
       zoomLevel = Math.max(0.35, Math.min(3.5, zoomLevel + zoomDelta));
       applyTransform();
     }, { passive: false });
+
+    // Mobile Touch Pan & 2-Finger Pinch-to-Zoom
+    let touchPinchDist = null;
+    canvasContainer.addEventListener("touchstart", (e) => {
+      if (e.target.closest('.canvas-hud') || e.target.closest('button')) return;
+      if (e.touches.length === 1) {
+        isPanning = true;
+        touchPinchDist = null;
+        startX = e.touches[0].clientX - panX;
+        startY = e.touches[0].clientY - panY;
+      } else if (e.touches.length === 2) {
+        isPanning = false;
+        touchPinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvasContainer.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 1 && isPanning) {
+        e.preventDefault();
+        panX = e.touches[0].clientX - startX;
+        panY = e.touches[0].clientY - startY;
+        applyTransform();
+      } else if (e.touches.length === 2 && touchPinchDist) {
+        e.preventDefault();
+        const newDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const ratio = newDist / touchPinchDist;
+        zoomLevel = Math.max(0.35, Math.min(3.5, zoomLevel * ratio));
+        touchPinchDist = newDist;
+        applyTransform();
+      }
+    }, { passive: false });
+
+    canvasContainer.addEventListener("touchend", (e) => {
+      if (e.touches.length === 0) {
+        isPanning = false;
+        touchPinchDist = null;
+      }
+    });
   }
 
-  // Window Resize
+  // Window Resize & Orientation Change
   window.addEventListener("resize", () => {
     fitSheetToViewport();
+  });
+  window.addEventListener("orientationchange", () => {
+    setTimeout(fitSheetToViewport, 150);
   });
 
   // Initial Load
