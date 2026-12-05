@@ -1,0 +1,199 @@
+// ==========================================================================
+// UNIVERSAL DRAFTING WORKBENCH - MAIN APPLICATION BOOTSTRAP
+// ==========================================================================
+
+document.addEventListener("DOMContentLoaded", () => {
+  const userProblemInput = document.getElementById("user-problem-input");
+  const samplePills = document.querySelectorAll(".sample-pill");
+  const btnParseProblem = document.getElementById("btn-parse-problem");
+  const activeMethodSelect = document.getElementById("active-method-select");
+
+  const btnTogglePlay = document.getElementById("btn-toggle-play");
+  const btnRestart = document.getElementById("btn-restart");
+  const btnStepPrev = document.getElementById("btn-step-prev");
+  const btnStepNext = document.getElementById("btn-step-next");
+  const drawingProgressSlider = document.getElementById("drawing-progress-slider");
+  const speedButtons = document.querySelectorAll(".btn-speed");
+
+  const canvasContainer = document.getElementById("canvas-container");
+  const btnZoomIn = document.getElementById("zoom-in");
+  const btnZoomOut = document.getElementById("zoom-out");
+  const btnZoomFit = document.getElementById("zoom-fit");
+  const btnZoomReset = document.getElementById("zoom-reset");
+  const coordReadout = document.getElementById("coord-readout");
+
+  // 1. Method Select Handler
+  if (activeMethodSelect) {
+    activeMethodSelect.addEventListener("change", (e) => {
+      currentMethod = e.target.value;
+      if (currentMethod === "ellipse_concentric") {
+        userProblemInput.value = "1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.";
+      } else if (currentMethod === "ellipse_oblong") {
+        userProblemInput.value = "2. Draw ellipse by oblong method, having major and minor diameters 150 mm and 90 mm respectively.";
+      } else if (currentMethod === "parabola_tangent") {
+        userProblemInput.value = "3. Draw a parabola by tangent method whose base is 100mm and axis 40mm.";
+      } else if (currentMethod === "parabola_rectangle") {
+        userProblemInput.value = "4. A ball thrown in air attains 100 m height and covers horizontal distance of 150 m on ground. Draw the path of the ball.";
+      } else if (currentMethod === "hyperbola_rectangular") {
+        userProblemInput.value = "5. Construct a Hyperbola from a point Po which is 35 mm from X axis and 50 mm from Y axis. Draw normal and tangent at any point.";
+      } else if (currentMethod === "conic_focus_directrix") {
+        userProblemInput.value = "6. Construct an ellipse when distance of focus from directrix is 50 mm and eccentricity is 2/3.";
+      }
+      parseProblemText(userProblemInput.value, false);
+    });
+  }
+
+  // 2. Quick Suggestion Pills
+  samplePills.forEach(pill => {
+    pill.addEventListener("click", () => {
+      userProblemInput.value = pill.dataset.problem;
+      parseProblemText(pill.dataset.problem, false);
+    });
+  });
+
+  // 3. Generate & Draw Video Button
+  if (btnParseProblem) {
+    btnParseProblem.addEventListener("click", () => {
+      parseProblemText(userProblemInput.value, true);
+    });
+  }
+
+  // 4. Video Player Controls
+  if (btnTogglePlay) {
+    btnTogglePlay.addEventListener("click", () => {
+      if (isPlaying) {
+        pauseVideoPlayback();
+      } else {
+        if (!userProblemInput.value.trim()) {
+          userProblemInput.value = "1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.";
+          parseProblemText(userProblemInput.value, true);
+        } else {
+          startVideoPlayback();
+        }
+      }
+    });
+  }
+
+  if (btnRestart) {
+    btnRestart.addEventListener("click", () => {
+      progress = 0.0;
+      startVideoPlayback();
+    });
+  }
+
+  if (btnStepPrev) {
+    btnStepPrev.addEventListener("click", () => {
+      pauseVideoPlayback();
+      progress = Math.max(0, Math.floor((progress - 0.01) / 0.15) * 0.15);
+      renderCurrentMethod(progress);
+    });
+  }
+
+  if (btnStepNext) {
+    btnStepNext.addEventListener("click", () => {
+      pauseVideoPlayback();
+      progress = Math.min(1.0, Math.ceil((progress + 0.01) / 0.15) * 0.15);
+      renderCurrentMethod(progress);
+    });
+  }
+
+  if (drawingProgressSlider) {
+    drawingProgressSlider.addEventListener("input", (e) => {
+      pauseVideoPlayback();
+      progress = parseInt(e.target.value) / 1000;
+      renderCurrentMethod(progress);
+    });
+  }
+
+  speedButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      speedButtons.forEach(b => b.classList.remove("active-speed"));
+      btn.classList.add("active-speed");
+      playbackSpeed = parseFloat(btn.dataset.speed);
+    });
+  });
+
+  // 5. Canvas HUD & Pan/Zoom
+  if (btnZoomIn) {
+    btnZoomIn.addEventListener("click", () => {
+      zoomLevel = Math.min(3.0, zoomLevel + 0.15);
+      applyTransform();
+    });
+  }
+
+  if (btnZoomOut) {
+    btnZoomOut.addEventListener("click", () => {
+      zoomLevel = Math.max(0.4, zoomLevel - 0.15);
+      applyTransform();
+    });
+  }
+
+  if (btnZoomFit) {
+    btnZoomFit.addEventListener("click", () => {
+      fitSheetToViewport();
+    });
+  }
+
+  if (btnZoomReset) {
+    btnZoomReset.addEventListener("click", () => {
+      zoomLevel = 1.0;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+    });
+  }
+
+  // Mouse drag panning
+  if (canvasContainer) {
+    canvasContainer.addEventListener("mousedown", (e) => {
+      if (e.target.closest('.canvas-hud') || e.target.closest('button')) return;
+      isPanning = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      canvasContainer.style.cursor = "grabbing";
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (isPanning) {
+        panX = e.clientX - startX;
+        panY = e.clientY - startY;
+        applyTransform();
+      }
+
+      // Read coordinate in mm relative to sheet center (510, 345)
+      if (coordReadout) {
+        const svg = document.getElementById("drawing-svg");
+        if (svg) {
+          const rect = svg.getBoundingClientRect();
+          const scale = rect.width / 1050;
+          const svgX = (e.clientX - rect.left) / scale;
+          const svgY = (e.clientY - rect.top) / scale;
+          const mmX = (svgX - 510) / (MM_TO_PX * state.scale);
+          const mmY = -(svgY - 345) / (MM_TO_PX * state.scale);
+          coordReadout.textContent = `X: ${mmX.toFixed(1)} mm | Y: ${mmY.toFixed(1)} mm`;
+        }
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      isPanning = false;
+      if (canvasContainer) canvasContainer.style.cursor = "default";
+    });
+
+    canvasContainer.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const zoomDelta = e.deltaY > 0 ? -0.08 : 0.08;
+      zoomLevel = Math.max(0.35, Math.min(3.5, zoomLevel + zoomDelta));
+      applyTransform();
+    }, { passive: false });
+  }
+
+  // Window Resize
+  window.addEventListener("resize", () => {
+    fitSheetToViewport();
+  });
+
+  // Initial Load
+  fitSheetToViewport();
+  parseProblemText(userProblemInput.value, false);
+});

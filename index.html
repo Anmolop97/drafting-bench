@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Universal Engineering Drawing Workbench - Sheet 2</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div id="workbench-app">
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <h1>Universal Drafting Workbench</h1>
+        <span class="badge-std">SHEET 2</span>
+      </div>
+
+      <div class="sidebar-scroll">
+
+        <!-- 1. PROBLEM STATEMENT INPUT BAR -->
+        <section class="control-box problem-input-box">
+          <div class="box-title">
+            <span style="display:flex; align-items:center; gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              Problem Statement Input
+            </span>
+            <span style="font-size:9px; color:#f59e0b; text-transform:none; font-family:'JetBrains Mono',monospace;">Instant Offline NLP</span>
+          </div>
+
+          <textarea id="user-problem-input" class="problem-textarea" placeholder="Type or paste any engineering drawing question here...">1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.</textarea>
+
+          <div style="font-size:9.5px; font-weight:700; color:#64748b; margin-top:8px; text-transform:uppercase; letter-spacing:0.5px;">⚡ Quick Suggestions:</div>
+          <div class="sample-pills-wrap">
+            <button class="sample-pill" data-problem="1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.">Q1: Ellipse 130×80 (Concentric)</button>
+            <button class="sample-pill" data-problem="2. Draw ellipse by oblong method, having major and minor diameters 150 mm and 90 mm respectively.">Q2: Oblong 150×90 (Ellipse)</button>
+            <button class="sample-pill" data-problem="3. Draw a parabola by tangent method whose base is 100mm and axis 40mm.">Q3: Tangent 100×40 (Parabola)</button>
+            <button class="sample-pill" data-problem="4. A ball thrown in air attains 100 m height and covers horizontal distance of 150 m on ground. Draw the path of the ball.">Q4: Ball Path 150×100 m (Parabola)</button>
+            <button class="sample-pill" data-problem="5. Construct a Hyperbola from a point Po which is 35 mm from X axis and 50 mm from Y axis. Draw normal and tangent at any point.">Q5: Hyperbola P₀(50,35) (Normal & Tangent)</button>
+            <button class="sample-pill" data-problem="6. Construct an ellipse when distance of focus from directrix is 50 mm and eccentricity is 2/3.">Universal Conic (e=2/3)</button>
+          </div>
+
+          <button class="btn-solve" id="btn-parse-problem">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Generate & Draw Video
+          </button>
+
+          <div id="parser-status-box" class="parser-status-box" style="display:none;">
+            <div class="parser-status-title" id="parser-status-title">✓ Ready to Draw</div>
+            <div class="parser-status-desc" id="parser-status-desc">Parameters recognized.</div>
+          </div>
+        </section>
+
+        <!-- 2. ANIMATED DRAWING VIDEO CONTROLLER -->
+        <section class="control-box video-controller-box">
+          <div class="box-title">
+            <span style="display:flex; align-items:center; gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Animated Drawing Video
+            </span>
+            <span id="video-time-badge" style="font-size:10px; font-family:'JetBrains Mono',monospace; color:#34d399;">00:00 / 00:12</span>
+          </div>
+
+          <div class="video-btn-row">
+            <button class="btn-vctl" id="btn-toggle-play">
+              <span id="play-btn-icon">▶</span> <span id="play-btn-text">Play Video</span>
+            </button>
+            <button class="btn-vctl" id="btn-restart" title="Restart from 0%">⏮ Reset</button>
+            <button class="btn-vctl" id="btn-step-prev" title="Step Back">◀ Step</button>
+            <button class="btn-vctl" id="btn-step-next" title="Step Forward">Step ▶</button>
+          </div>
+
+          <div class="speed-row">
+            <button class="btn-speed" data-speed="0.5">0.5x (Slow)</button>
+            <button class="btn-speed active-speed" data-speed="1.0">1.0x (Normal)</button>
+            <button class="btn-speed" data-speed="2.0">2.0x (Fast)</button>
+          </div>
+
+          <div class="scrubber-wrap">
+            <input type="range" id="drawing-progress-slider" class="slider-timeline" min="0" max="1000" value="0">
+            <div class="timeline-info">
+              <span>Blank Sheet (0%)</span>
+              <span id="progress-percent">0%</span>
+            </div>
+          </div>
+
+          <div class="phase-card">
+            <div class="phase-tool" id="current-step-tool">📐 Blank Drawing Sheet Ready</div>
+            <div class="phase-text" id="current-step-text">Type or paste your problem statement above and click 'Generate & Draw Video' to begin.</div>
+          </div>
+        </section>
+
+        <!-- 3. ACTIVE METHOD & PARAMETERS -->
+        <section class="control-box">
+          <div class="box-title" style="color: #cbd5e1;">
+            Active Method & Dimensions
+          </div>
+
+          <div class="method-select-row">
+            <select id="active-method-select">
+              <option value="ellipse_concentric">Ellipse: Concentric Circles Method</option>
+              <option value="ellipse_oblong">Ellipse: Oblong / Rectangle Method (Q2)</option>
+              <option value="parabola_tangent">Parabola: Tangent (Triangle) Method (Q3)</option>
+              <option value="parabola_rectangle">Parabola: Rectangle Method (Q4: Ball Path 150×100 m)</option>
+              <option value="hyperbola_rectangular">Hyperbola: Rectangular Asymptotes & P₀ (Q5: Normal & Tangent)</option>
+              <option value="conic_focus_directrix">Conic: Focus-Directrix Method (Universal)</option>
+            </select>
+          </div>
+
+          <div id="dynamic-inputs-area">
+            <!-- Populated dynamically by renderInputsArea() -->
+          </div>
+        </section>
+
+        <!-- 4. EXACT MEASUREMENT TABLE (LEDGER) -->
+        <section class="control-box">
+          <div class="box-title" style="color: #60a5fa;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path d="M9 3v18"/><path d="M15 3v18"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
+            Every Line Measurement (mm)
+          </div>
+
+          <div class="ledger-table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Line Description</th>
+                  <th>Formula</th>
+                  <th>Exact Length</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body">
+                <!-- Populated dynamically by solvers -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      <footer class="sidebar-footer">
+        <span>Built by <strong>Anmol Kumar</strong></span>
+        <a href="https://github.com/Anmolop97" target="_blank" rel="noopener noreferrer" class="credit-github-link">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+          @Anmolop97
+        </a>
+      </footer>
+    </aside>
+
+    <!-- RIGHT CANVAS: DRAFTING SHEET & HUD -->
+    <main id="canvas-container">
+      <div class="canvas-hud">
+        <button class="hud-btn" id="zoom-in" title="Zoom In">+</button>
+        <span class="zoom-readout" id="zoom-val">100%</span>
+        <button class="hud-btn" id="zoom-out" title="Zoom Out">-</button>
+        <button class="hud-btn" id="zoom-fit" title="Fit Sheet to Window" style="color:#60a5fa; font-weight:700;">Fit</button>
+        <button class="hud-btn" id="zoom-reset" title="100% 1:1 Scale">1:1</button>
+      </div>
+
+      <div class="coord-readout" id="coord-readout">X: 0.0 mm | Y: 0.0 mm</div>
+
+      <div id="sheet-viewport">
+        <div class="paper-sheet" id="paper-sheet">
+          <svg id="drawing-svg" viewBox="0 0 1050 742">
+            <defs>
+              <pattern id="grid-1mm" width="2.5" height="2.5" patternUnits="userSpaceOnUse">
+                <path d="M 2.5 0 L 0 0 0 2.5" fill="none" stroke="rgba(100, 140, 180, 0.08)" stroke-width="0.5"/>
+              </pattern>
+              <pattern id="grid-10mm" width="25" height="25" patternUnits="userSpaceOnUse">
+                <rect width="25" height="25" fill="url(#grid-1mm)"/>
+                <path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(100, 140, 180, 0.22)" stroke-width="0.8"/>
+              </pattern>
+
+              <marker id="arrow-dim-start" markerWidth="8" markerHeight="8" refX="0" refY="4" orient="auto">
+                <path d="M 8 1.5 L 0 4 L 8 6.5 Z" fill="#0f172a"/>
+              </marker>
+              <marker id="arrow-dim-end" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto">
+                <path d="M 0 1.5 L 8 4 L 0 6.5 Z" fill="#0f172a"/>
+              </marker>
+            </defs>
+
+            <!-- Sheet Background Grid -->
+            <rect width="1050" height="742" fill="#ffffff"/>
+            <rect x="25" y="25" width="1000" height="692" fill="url(#grid-10mm)"/>
+
+            <!-- Outer Border (1050 x 742 mm nominal A3 scaled) -->
+            <rect x="15" y="15" width="1020" height="712" class="outer-border"/>
+
+            <!-- Inner Drawing Margin (Left 25mm, Top/Right/Bottom 15mm) -->
+            <rect x="25" y="25" width="1000" height="692" class="inner-margin"/>
+
+            <!-- Problem Statement Cartouche Banner (Top) -->
+            <g id="cartouche-banner" transform="translate(40, 38)">
+              <rect width="620" height="34" class="problem-banner-box"/>
+              <text x="14" y="14" class="problem-banner-title">PROBLEM STATEMENT:</text>
+              <text x="14" y="26" class="problem-banner-text" id="sheet-problem-text">1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.</text>
+            </g>
+
+            <!-- PRIMARY TECHNICAL DRAFTING ORIGIN (510, 345) -->
+            <g id="drafting-origin" transform="translate(510, 345)">
+              <g id="g-axes"></g>
+              <g id="g-construction"></g>
+              <g id="g-projectors"></g>
+              <g id="g-curve"></g>
+              <g id="g-labels"></g>
+              <g id="g-dimensions"></g>
+            </g>
+
+            <!-- BIS SP:46 STANDARD TITLE BLOCK (Bottom-Right) -->
+            <g id="title-block" transform="translate(700, 630)">
+              <rect x="0" y="0" width="315" height="87" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+              <line x1="0" y1="26" x2="315" y2="26" class="tb-thick"/>
+              <line x1="0" y1="46" x2="315" y2="46" class="tb-line"/>
+              <line x1="0" y1="66" x2="315" y2="66" class="tb-line"/>
+              <line x1="135" y1="26" x2="135" y2="66" class="tb-line"/>
+              <line x1="235" y1="26" x2="235" y2="87" class="tb-line"/>
+
+              <!-- Title Block Fields -->
+              <text x="157" y="17" class="tb-text-header" id="tb-title" text-anchor="middle">ELLIPSE (CONCENTRIC CIRCLE METHOD)</text>
+
+              <text x="6" y="34" class="tb-text-label">INSTITUTE:</text>
+              <text x="6" y="42" class="tb-text-val">DEPT. OF MECHANICAL ENGG.</text>
+
+              <text x="6" y="54" class="tb-text-label">SCALE:</text>
+              <text x="36" y="54" class="tb-text-val" id="tb-scale-val">1:1</text>
+
+              <text x="6" y="77" class="tb-text-label">UNITS:</text>
+              <text x="36" y="77" class="tb-text-val">ALL DIMENSIONS IN MM</text>
+
+              <text x="141" y="34" class="tb-text-label">SHEET NO:</text>
+              <text x="141" y="42" class="tb-text-val">SHEET 2 (ENG. CURVES)</text>
+
+              <text x="141" y="54" class="tb-text-label">PROJECTION:</text>
+              <!-- 3rd Angle Projection Symbol -->
+              <circle cx="163" cy="59" r="3" fill="none" stroke="#0f172a" stroke-width="0.6"/>
+              <path d="M 173 56 L 173 62 L 180 64 L 180 54 Z" fill="none" stroke="#0f172a" stroke-width="0.6"/>
+
+              <text x="241" y="34" class="tb-text-label">STANDARD:</text>
+              <text x="241" y="42" class="tb-text-val">BIS SP:46</text>
+              <text x="241" y="54" class="tb-text-val">ISO 128</text>
+
+              <text x="241" y="74" class="tb-text-label">DRAWN BY:</text>
+              <text x="241" y="82" class="tb-text-val" style="font-size:6.8px;">ANMOL (Anmolop97)</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODULAR JAVASCRIPT ARCHITECTURE -->
+  <script src="js/state.js"></script>
+  <script src="js/nlp-parser.js"></script>
+  <script src="js/solvers/ellipse-concentric.js"></script>
+  <script src="js/solvers/ellipse-oblong.js"></script>
+  <script src="js/solvers/parabola-tangent.js"></script>
+  <script src="js/solvers/parabola-rectangle.js"></script>
+  <script src="js/solvers/hyperbola-rectangular.js"></script>
+  <script src="js/solvers/conic-focus-directrix.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
