@@ -3,24 +3,33 @@
    ========================================================================== */
 
 :root {
-  --bg-deep: #0b0f19;
-  --bg-panel: #111827;
-  --bg-card: #1f2937;
-  --border-color: #374151;
-  --text-main: #f9fafb;
-  --text-muted: #9ca3af;
-  --accent-cyan: #06b6d4;
-  --accent-blue: #3b82f6;
-  --accent-emerald: #10b981;
-  --accent-amber: #f59e0b;
+  /* Graphite & Copper CAD Palette */
+  --bg-deep: #111318;
+  --bg-panel: #1A1B21;
+  --bg-card: #1E2025;
+  --bg-elevated: #282A2F;
+  --bg-input: #0C0E13;
+  --border-color: #57423C;
+  --border-subtle: rgba(166, 139, 131, 0.28);
+  --text-main: #E2E2E9;
+  --text-muted: #DEC0B8;
+  --text-dim: #A68B83;
+  --accent-copper: #B84A27;
+  --accent-copper-light: #FFB59F;
+  --accent-teal: #007068;
+  --accent-teal-light: #80D5CB;
+  --accent-cyan: #7DD1FA;
+  --accent-blue: #00769B;
+  --accent-emerald: #80D5CB;
+  --accent-amber: #FFB59F;
   
   /* Standard Pencil Lead Standards (BIS SP:46) */
-  --hb-pencil: #0f172a;       /* Finished Outlines (Bold 0.5 mm) */
+  --hb-pencil: #1A1B21;       /* Finished Outlines (Bold 0.5 mm) */
   --h-pencil: #475569;        /* Centerlines & Extension Lines (0.35 mm) */
   --2h-pencil: #94a3b8;       /* Construction / Projector Lines (Thin 0.25 mm) */
-  --dim-ink: #1e3a8a;         /* High-contrast Dimension Notation */
-  --paper-cream: #ffffff;
-  --paper-border: #cbd5e1;
+  --dim-ink: #005C7A;         /* High-contrast Dimension Notation */
+  --paper-cream: #FAF9F6;
+  --paper-border: #E5E7EB;
 }
 
 * {
@@ -62,7 +71,7 @@ html, body {
 
 .sidebar-header {
   padding: 14px 18px;
-  background: #0f172a;
+  background: var(--bg-deep);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: center;
@@ -74,18 +83,18 @@ html, body {
   font-weight: 700;
   letter-spacing: 0.8px;
   text-transform: uppercase;
-  color: #e2e8f0;
+  color: var(--text-main);
 }
 
 .badge-std {
   font-size: 10px;
   font-family: 'JetBrains Mono', monospace;
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  background: var(--accent-teal);
+  color: #9AF0E5;
+  border: 1px solid var(--accent-teal-light);
   padding: 2px 7px;
   border-radius: 4px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .sidebar-scroll {
@@ -117,7 +126,7 @@ html, body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.6px;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-bottom: 10px;
   display: flex;
   align-items: center;
@@ -128,10 +137,10 @@ html, body {
 .problem-textarea {
   width: 100%;
   height: 60px;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
   border-radius: 6px;
-  color: #f8fafc;
+  color: var(--text-main);
   font-family: 'Segoe UI', system-ui, sans-serif;
   font-size: 11.5px;
   line-height: 1.45;
@@ -142,7 +151,7 @@ html, body {
 }
 
 .problem-textarea:focus {
-  border-color: var(--accent-cyan);
+  border-color: var(--accent-copper-light);
 }
 
 .sample-pills-wrap {
@@ -153,9 +162,9 @@ html, body {
 }
 
 .sample-pill {
-  background: #1e293b;
-  border: 1px solid #334155;
-  color: #94a3b8;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
   font-size: 9.5px;
   padding: 3px 7px;
   border-radius: 4px;
@@ -164,17 +173,17 @@ html, body {
 }
 
 .sample-pill:hover {
-  background: #334155;
-  color: #f1f5f9;
-  border-color: var(--accent-cyan);
+  background: #33353A;
+  color: var(--text-main);
+  border-color: var(--accent-copper-light);
 }
 
 .btn-solve {
   width: 100%;
   margin-top: 10px;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  border: none;
-  color: #0f172a;
+  background: linear-gradient(135deg, #B84A27, #973311);
+  border: 1px solid rgba(255, 181, 159, 0.35);
+  color: #FFECE7;
   font-weight: 700;
   font-size: 11.5px;
   letter-spacing: 0.4px;
@@ -185,7 +194,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.25);
+  box-shadow: 0 2px 10px rgba(184, 74, 39, 0.3);
   transition: transform 0.1s, filter 0.15s;
 }
 
@@ -234,9 +243,9 @@ html, body {
 }
 
 .btn-vctl {
-  background: #1e293b;
-  border: 1px solid #334155;
-  color: #f1f5f9;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
   font-size: 10.5px;
   font-weight: 600;
   padding: 7px 6px;
@@ -250,14 +259,14 @@ html, body {
 }
 
 .btn-vctl:hover {
-  background: #334155;
-  border-color: #64748b;
+  background: #33353A;
+  border-color: var(--accent-copper-light);
 }
 
 .btn-play-active {
-  background: #059669 !important;
-  border-color: #10b981 !important;
-  color: #ffffff !important;
+  background: var(--accent-teal) !important;
+  border-color: var(--accent-teal-light) !important;
+  color: #9AF0E5 !important;
 }
 
 .speed-row {
@@ -268,9 +277,9 @@ html, body {
 
 .btn-speed {
   flex: 1;
-  background: #0f172a;
-  border: 1px solid #334155;
-  color: #94a3b8;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
   font-size: 9.5px;
   font-family: 'JetBrains Mono', monospace;
   padding: 4px 0;
@@ -279,9 +288,9 @@ html, body {
 }
 
 .btn-speed.active-speed {
-  background: #2563eb;
-  border-color: #3b82f6;
-  color: #ffffff;
+  background: var(--accent-blue);
+  border-color: var(--accent-cyan);
+  color: #E1F3FF;
   font-weight: 700;
 }
 
@@ -307,8 +316,8 @@ html, body {
 
 .phase-card {
   margin-top: 8px;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
   border-radius: 5px;
   padding: 7px 10px;
 }
@@ -316,23 +325,23 @@ html, body {
 .phase-tool {
   font-size: 9.5px;
   font-weight: 700;
-  color: #60a5fa;
+  color: var(--accent-copper-light);
   margin-bottom: 2px;
 }
 
 .phase-text {
   font-size: 10.5px;
-  color: #cbd5e1;
+  color: var(--text-main);
   line-height: 1.35;
 }
 
 /* Method Selector & Dynamic Inputs */
 .method-select-row select {
   width: 100%;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
   border-radius: 5px;
-  color: #f8fafc;
+  color: var(--text-main);
   padding: 6px 8px;
   font-size: 11px;
   outline: none;
@@ -348,7 +357,7 @@ html, body {
 .input-field label {
   display: block;
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-bottom: 3px;
 }
 
@@ -360,10 +369,10 @@ html, body {
 
 .input-unit-wrap input {
   width: 100%;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
   border-radius: 5px;
-  color: #f8fafc;
+  color: var(--text-main);
   padding: 5px 8px;
   padding-right: 28px;
   font-family: 'JetBrains Mono', monospace;
@@ -375,14 +384,14 @@ html, body {
   position: absolute;
   right: 8px;
   font-size: 9.5px;
-  color: #64748b;
+  color: var(--text-dim);
 }
 
 /* Dimension Ledger Table */
 .ledger-table-wrap {
   max-height: 180px;
   overflow-y: auto;
-  border: 1px solid #334155;
+  border: 1px solid var(--border-color);
   border-radius: 5px;
 }
 
@@ -394,23 +403,23 @@ html, body {
 }
 
 .ledger-table th {
-  background: #0f172a;
-  color: #94a3b8;
+  background: var(--bg-input);
+  color: var(--text-muted);
   padding: 5px 8px;
   font-weight: 600;
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
 }
 
 .ledger-table td {
   padding: 4px 8px;
-  border-bottom: 1px solid rgba(51, 65, 85, 0.4);
-  color: #e2e8f0;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-main);
 }
 
 .ledger-table tr:nth-child(even) {
-  background: rgba(15, 23, 42, 0.4);
+  background: rgba(12, 14, 19, 0.45);
 }
 
 /* --------------------------------------------------------------------------
@@ -420,7 +429,7 @@ html, body {
   flex: 1;
   height: 100vh;
   position: relative;
-  background: #030712;
+  background: var(--bg-deep);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -434,7 +443,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(17, 24, 39, 0.85);
+  background: rgba(26, 27, 33, 0.9);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-color);
   padding: 4px 8px;
@@ -443,9 +452,9 @@ html, body {
 }
 
 .hud-btn {
-  background: #1f2937;
-  border: 1px solid #374151;
-  color: #e5e7eb;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
   font-size: 10.5px;
   padding: 3px 8px;
   border-radius: 4px;
@@ -453,13 +462,14 @@ html, body {
 }
 
 .hud-btn:hover {
-  background: #374151;
+  background: #37393F;
+  border-color: var(--accent-copper-light);
 }
 
 .zoom-readout {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: #9ca3af;
+  color: var(--text-muted);
   min-width: 36px;
   text-align: center;
 }
@@ -470,8 +480,8 @@ html, body {
   left: 18px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
-  color: #34d399;
-  background: rgba(17, 24, 39, 0.85);
+  color: var(--accent-teal-light);
+  background: rgba(26, 27, 33, 0.9);
   border: 1px solid var(--border-color);
   padding: 3px 8px;
   border-radius: 4px;
@@ -641,7 +651,7 @@ svg rect, svg circle, svg path, svg polygon {
 /* Sidebar Footer Credits */
 .sidebar-footer {
   padding: 10px 18px;
-  background: #0f172a;
+  background: var(--bg-deep);
   border-top: 1px solid var(--border-color);
   display: flex;
   align-items: center;
@@ -651,24 +661,24 @@ svg rect, svg circle, svg path, svg polygon {
 }
 
 .sidebar-footer strong {
-  color: #e2e8f0;
+  color: var(--text-main);
 }
 
 .credit-github-link {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--accent-cyan);
+  color: var(--accent-teal-light);
   text-decoration: none;
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 5px;
-  background: rgba(6, 182, 212, 0.1);
-  border: 1px solid rgba(6, 182, 212, 0.3);
-  transition: background 0.15s, color 0.15s;
+  background: var(--accent-teal);
+  border: 1px solid rgba(128, 213, 203, 0.45);
+  transition: filter 0.15s, color 0.15s;
 }
 
 .credit-github-link:hover {
-  background: rgba(6, 182, 212, 0.22);
+  filter: brightness(1.15);
   color: #ffffff;
 }
