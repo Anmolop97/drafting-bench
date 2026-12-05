@@ -1,4 +1,4 @@
-# Engineering Drawing Workbench — Sheet 2 (Engineering Curves)
+# Drafting Bench — Sheet 2 (Engineering Curves)
 
 Interactive, animated BIS SP:46 / ISO 128 engineering drawing workbench for **Sheet 2 (Engineering Curves)** with offline NLP problem parsing, step-by-step construction video playback, live HUD narration, and exact measurement tables.
 
