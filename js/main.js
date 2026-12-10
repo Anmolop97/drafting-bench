@@ -22,11 +22,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnZoomReset = document.getElementById("zoom-reset");
   const coordReadout = document.getElementById("coord-readout");
 
-  // 1. Method Select Handler
+  // 1. Sheet Switcher & Method Select Handler
+  document.querySelectorAll(".sheet-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      switchSheet(tab.dataset.sheet);
+    });
+  });
+
   if (activeMethodSelect) {
     activeMethodSelect.addEventListener("change", (e) => {
       currentMethod = e.target.value;
-      if (currentMethod === "ellipse_concentric") {
+      if (currentMethod === "sheet1_plain_q1") {
+        userProblemInput.value = "1. Draw a scale 1 cm = 1 m to read decimeters, to measure maximum distance of 6 m. Show on it a distance of 4 m and 6 dm.";
+      } else if (currentMethod === "sheet1_diag_q4") {
+        userProblemInput.value = "4. The distance between Delhi and Agra is 200 km. In a railway map it is represented by a line 5 cm long. Find its R.F. Draw a diagonal scale to show single km and maximum 600 km. Indicate 222 km, 336 km, 459 km, 569 km.";
+      } else if (currentMethod === "sheet1_diag_q5") {
+        userProblemInput.value = "5. A rectangular plot of land of 1.28 hectares is represented on a map by a similar rectangle of 8 sq cm. Calculate RF of the scale. Draw a diagonal scale to read single meter. Show a distance of 438 m on it.";
+      } else if (currentMethod === "ellipse_concentric") {
         userProblemInput.value = "1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.";
       } else if (currentMethod === "ellipse_oblong") {
         userProblemInput.value = "2. Draw ellipse by oblong method, having major and minor diameters 150 mm and 90 mm respectively.";
@@ -43,13 +55,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 2. Quick Suggestion Pills
-  samplePills.forEach(pill => {
-    pill.addEventListener("click", () => {
+  // 2. Quick Suggestion Pills (delegated so Sheet 1/2 switching stays wired)
+  const pillsContainer = document.querySelector(".sample-pills-wrap");
+  if (pillsContainer) {
+    pillsContainer.addEventListener("click", (e) => {
+      const pill = e.target.closest(".sample-pill");
+      if (!pill) return;
       userProblemInput.value = pill.dataset.problem;
       parseProblemText(pill.dataset.problem, false);
     });
-  });
+  }
 
   // 3. Generate & Draw Video Button
   if (btnParseProblem) {

@@ -13,7 +13,10 @@
     <aside id="sidebar">
       <div class="sidebar-header">
         <h1>Drafting Bench</h1>
-        <span class="badge-std">SHEET 2</span>
+        <div class="sheet-switcher" id="sheet-switcher">
+          <button type="button" class="sheet-tab" data-sheet="1">SHEET 1</button>
+          <button type="button" class="sheet-tab active-sheet" data-sheet="2">SHEET 2</button>
+        </div>
       </div>
 
       <div class="sidebar-scroll">
@@ -98,12 +101,19 @@
 
           <div class="method-select-row">
             <select id="active-method-select">
-              <option value="ellipse_concentric">Ellipse: Concentric Circles Method</option>
-              <option value="ellipse_oblong">Ellipse: Oblong / Rectangle Method (Q2)</option>
-              <option value="parabola_tangent">Parabola: Tangent (Triangle) Method (Q3)</option>
-              <option value="parabola_rectangle">Parabola: Rectangle Method (Q4: Ball Path 150×100 m)</option>
-              <option value="hyperbola_rectangular">Hyperbola: Rectangular Asymptotes & P₀ (Q5: Normal & Tangent)</option>
-              <option value="conic_focus_directrix">Conic: Focus-Directrix Method (Universal)</option>
+              <optgroup label="Sheet 1: Plain &amp; Diagonal Scales">
+                <option value="sheet1_plain_q1">S1-Q1: Plain Scale (6 m, show 4 m 6 dm)</option>
+                <option value="sheet1_diag_q4">S1-Q4: Diagonal Scale (Delhi-Agra 600 km)</option>
+                <option value="sheet1_diag_q5">S1-Q5: Diagonal Scale (Land 1.28 ha, 438 m)</option>
+              </optgroup>
+              <optgroup label="Sheet 2: Engineering Curves">
+                <option value="ellipse_concentric">Ellipse: Concentric Circles Method</option>
+                <option value="ellipse_oblong">Ellipse: Oblong / Rectangle Method (Q2)</option>
+                <option value="parabola_tangent">Parabola: Tangent (Triangle) Method (Q3)</option>
+                <option value="parabola_rectangle">Parabola: Rectangle Method (Q4: Ball Path 150×100 m)</option>
+                <option value="hyperbola_rectangular">Hyperbola: Rectangular Asymptotes &amp; P₀ (Q5: Normal &amp; Tangent)</option>
+                <option value="conic_focus_directrix">Conic: Focus-Directrix Method (Universal)</option>
+              </optgroup>
             </select>
           </div>
 
@@ -195,6 +205,9 @@
               <text x="14" y="26" class="problem-banner-text" id="sheet-problem-text">1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.</text>
             </g>
 
+            <!-- On-Sheet Step-by-Step Calculation Block (Sheet 1 Scales) -->
+            <g id="g-calculations" transform="translate(40, 80)"></g>
+
             <!-- PRIMARY TECHNICAL DRAFTING ORIGIN (510, 345) -->
             <g id="drafting-origin" transform="translate(510, 345)">
               <g id="g-axes"></g>
@@ -227,7 +240,7 @@
               <text x="36" y="77" class="tb-text-val">ALL DIMENSIONS IN MM</text>
 
               <text x="141" y="34" class="tb-text-label">SHEET NO:</text>
-              <text x="141" y="42" class="tb-text-val">SHEET 2 (ENG. CURVES)</text>
+              <text x="141" y="42" class="tb-text-val" id="tb-sheet-val">SHEET 2 (ENG. CURVES)</text>
 
               <text x="141" y="54" class="tb-text-label">PROJECTION:</text>
               <!-- 3rd Angle Projection Symbol -->
@@ -256,6 +269,7 @@
   <script src="js/solvers/parabola-rectangle.js"></script>
   <script src="js/solvers/hyperbola-rectangular.js"></script>
   <script src="js/solvers/conic-focus-directrix.js"></script>
+  <script src="js/solvers/sheet1-scales.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>

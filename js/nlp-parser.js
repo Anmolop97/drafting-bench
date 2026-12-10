@@ -29,8 +29,20 @@ function parseProblemText(text, autoPlay = false) {
   let curveName = 'Ellipse';
   let methodName = 'Concentric Circles Method';
 
-  // Method Classification
-  if (lower.includes('ball') || lower.includes('projectile') || lower.includes('path of the ball') || (lower.includes('parabola') && lower.includes('rectangle'))) {
+  // Method Classification (Sheet 1 Scales + Sheet 2 Curves)
+  if (lower.includes('hectare') || lower.includes('1.28') || lower.includes('sq cm') || lower.includes('438')) {
+    method = 'sheet1_diag_q5';
+    curveName = 'Diagonal Scale (Area)';
+    methodName = 'Land 1.28 ha = 8 sq cm';
+  } else if (lower.includes('delhi') || lower.includes('agra') || lower.includes('diagonal scale') || lower.includes('600 km')) {
+    method = 'sheet1_diag_q4';
+    curveName = 'Diagonal Scale';
+    methodName = 'Delhi-Agra 600 km (Single km)';
+  } else if (lower.includes('decimeter') || lower.includes('plain scale') || (lower.includes('1 cm = 1 m') && lower.includes('6 m'))) {
+    method = 'sheet1_plain_q1';
+    curveName = 'Plain Scale';
+    methodName = '1 cm = 1 m (Max 6 m)';
+  } else if (lower.includes('ball') || lower.includes('projectile') || lower.includes('path of the ball') || (lower.includes('parabola') && lower.includes('rectangle'))) {
     method = 'parabola_rectangle';
     curveName = 'Parabola (Projectile Motion)';
     methodName = 'Rectangle / Oblong Method';
@@ -154,7 +166,19 @@ function parseProblemText(text, autoPlay = false) {
 
   // Set Scale
   if (tbScaleVal) {
-    if (method === 'parabola_rectangle') {
+    if (method === 'sheet1_plain_q1') {
+      state.scale = 1.0;
+      tbScaleVal.textContent = "1:100";
+      summaryParams = "R.F. = 1/100 | Length = 6 cm | 4 m 6 dm";
+    } else if (method === 'sheet1_diag_q4') {
+      state.scale = 1.0;
+      tbScaleVal.textContent = "1:40L";
+      summaryParams = "R.F. = 1/40,00,000 | Length = 15 cm";
+    } else if (method === 'sheet1_diag_q5') {
+      state.scale = 1.0;
+      tbScaleVal.textContent = "1:4000";
+      summaryParams = "R.F. = 1/4000 | Length = 12.5 cm | 438 m";
+    } else if (method === 'parabola_rectangle') {
       state.scale = 1.0;
       tbScaleVal.textContent = "1:1000";
     } else if (method === 'hyperbola_rectangular') {

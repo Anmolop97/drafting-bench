@@ -3,6 +3,7 @@
 // ==========================================================================
 
 function renderCurrentMethod(p) {
+  const gCalc = document.getElementById("g-calculations");
   const gAxes = document.getElementById("g-axes");
   const gConstruction = document.getElementById("g-construction");
   const gProjectors = document.getElementById("g-projectors");
@@ -12,6 +13,7 @@ function renderCurrentMethod(p) {
 
   if (!gAxes) return;
 
+  if (gCalc) gCalc.innerHTML = "";
   gAxes.innerHTML = "";
   gConstruction.innerHTML = "";
   gProjectors.innerHTML = "";
@@ -19,7 +21,13 @@ function renderCurrentMethod(p) {
   gLabels.innerHTML = "";
   gDimensions.innerHTML = "";
 
-  if (currentMethod === "ellipse_concentric") {
+  if (currentMethod === "sheet1_plain_q1") {
+    solvePlainScaleQ1(p);
+  } else if (currentMethod === "sheet1_diag_q4") {
+    solveDiagonalScaleQ4(p);
+  } else if (currentMethod === "sheet1_diag_q5") {
+    solveDiagonalScaleQ5(p);
+  } else if (currentMethod === "ellipse_concentric") {
     solveEllipseConcentric(p);
   } else if (currentMethod === "ellipse_oblong") {
     solveEllipseOblong(p);
@@ -34,12 +42,60 @@ function renderCurrentMethod(p) {
   }
 }
 
+function switchSheet(sheetNum) {
+  const tabs = document.querySelectorAll(".sheet-tab");
+  tabs.forEach(t => t.classList.toggle("active-sheet", t.dataset.sheet === String(sheetNum)));
+  const tbSheetVal = document.getElementById("tb-sheet-val");
+  const pillsWrap = document.querySelector(".sample-pills-wrap");
+  const userProblemInput = document.getElementById("user-problem-input");
+
+  if (String(sheetNum) === "1") {
+    if (tbSheetVal) tbSheetVal.textContent = "SHEET 1 (SCALES)";
+    if (pillsWrap) {
+      pillsWrap.innerHTML = `
+        <button class="sample-pill" data-problem="1. Draw a scale 1 cm = 1 m to read decimeters, to measure maximum distance of 6 m. Show on it a distance of 4 m and 6 dm.">S1-Q1: Plain Scale 6m (4m 6dm)</button>
+        <button class="sample-pill" data-problem="4. The distance between Delhi and Agra is 200 km. In a railway map it is represented by a line 5 cm long. Find its R.F. Draw a diagonal scale to show single km and maximum 600 km. Indicate 222 km, 336 km, 459 km, 569 km.">S1-Q4: Diagonal Scale 600km (Delhi-Agra)</button>
+        <button class="sample-pill" data-problem="5. A rectangular plot of land of 1.28 hectares is represented on a map by a similar rectangle of 8 sq cm. Calculate RF of the scale. Draw a diagonal scale to read single meter. Show a distance of 438 m on it.">S1-Q5: Diagonal Scale 1.28ha (438m)</button>
+      `;
+    }
+    if (userProblemInput) {
+      userProblemInput.value = "1. Draw a scale 1 cm = 1 m to read decimeters, to measure maximum distance of 6 m. Show on it a distance of 4 m and 6 dm.";
+      parseProblemText(userProblemInput.value, false);
+    }
+  } else {
+    if (tbSheetVal) tbSheetVal.textContent = "SHEET 2 (ENG. CURVES)";
+    if (pillsWrap) {
+      pillsWrap.innerHTML = `
+        <button class="sample-pill" data-problem="1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.">Q1: Ellipse 130×80 (Concentric)</button>
+        <button class="sample-pill" data-problem="2. Draw ellipse by oblong method, having major and minor diameters 150 mm and 90 mm respectively.">Q2: Oblong 150×90 (Ellipse)</button>
+        <button class="sample-pill" data-problem="3. Draw a parabola by tangent method whose base is 100mm and axis 40mm.">Q3: Tangent 100×40 (Parabola)</button>
+        <button class="sample-pill" data-problem="4. A ball thrown in air attains 100 m height and covers horizontal distance of 150 m on ground. Draw the path of the ball.">Q4: Ball Path 150×100 m (Parabola)</button>
+        <button class="sample-pill" data-problem="5. Construct a Hyperbola from a point Po which is 35 mm from X axis and 50 mm from Y axis. Draw normal and tangent at any point.">Q5: Hyperbola P₀(50,35) (Normal & Tangent)</button>
+        <button class="sample-pill" data-problem="6. Construct an ellipse when distance of focus from directrix is 50 mm and eccentricity is 2/3.">Universal Conic (e=2/3)</button>
+      `;
+    }
+    if (userProblemInput) {
+      userProblemInput.value = "1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.";
+      parseProblemText(userProblemInput.value, false);
+    }
+  }
+}
+
 function renderInputsArea() {
   const tbTitle = document.getElementById("tb-title");
   const dynamicInputsArea = document.getElementById("dynamic-inputs-area");
   if (!dynamicInputsArea) return;
 
-  if (currentMethod === "ellipse_concentric") {
+  if (currentMethod === "sheet1_plain_q1") {
+    if (tbTitle) tbTitle.textContent = "PLAIN SCALE (1 CM = 1 M, READ DECIMETERS)";
+    dynamicInputsArea.innerHTML = `<div class="phase-card" style="margin-top:8px;"><div class="phase-text">R.F. = 1/100 | Length = 6 cm | Target = 4 m 6 dm</div></div>`;
+  } else if (currentMethod === "sheet1_diag_q4") {
+    if (tbTitle) tbTitle.textContent = "DIAGONAL SCALE (DELHI-AGRA, MAX 600 KM)";
+    dynamicInputsArea.innerHTML = `<div class="phase-card" style="margin-top:8px;"><div class="phase-text">R.F. = 1/40,00,000 | Length = 15 cm | 222, 336, 459, 569 km</div></div>`;
+  } else if (currentMethod === "sheet1_diag_q5") {
+    if (tbTitle) tbTitle.textContent = "DIAGONAL SCALE (LAND 1.28 HA = 8 SQ CM)";
+    dynamicInputsArea.innerHTML = `<div class="phase-card" style="margin-top:8px;"><div class="phase-text">R.F. = 1/4000 | Length = 12.5 cm | Target = 438 m</div></div>`;
+  } else if (currentMethod === "ellipse_concentric") {
     if (tbTitle) tbTitle.textContent = "ELLIPSE (CONCENTRIC CIRCLE METHOD)";
     dynamicInputsArea.innerHTML = `
       <div class="input-grid">

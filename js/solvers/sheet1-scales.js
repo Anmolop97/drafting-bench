@@ -1,0 +1,573 @@
+// ==========================================================================
+// SHEET 1: PLAIN & DIAGONAL SCALES WITH ON-SHEET CALCULATIONS
+// ==========================================================================
+
+function renderSheetCalculations(gCalc, p, lines) {
+  if (!gCalc || p <= 0) return;
+  const popBox = getPopStyle(p, 0.01, 0.04);
+  let rowsHtml = "";
+  lines.forEach((line, idx) => {
+    const startP = 0.03 + idx * 0.05;
+    if (p >= startP) {
+      const popL = getPopStyle(p, startP, 0.04);
+      const cls = line.highlight ? "calc-line-highlight" : "calc-line";
+      rowsHtml += `<g style="${popL}"><text x="14" y="${28 + idx * 16}" class="${cls}">${line.text}</text></g>`;
+    }
+  });
+  const boxH = 22 + lines.length * 16;
+  gCalc.innerHTML = `
+    <g style="${popBox}">
+      <rect x="0" y="0" width="560" height="${boxH}" class="calc-sheet-box"/>
+      <text x="14" y="14" class="calc-sheet-title">CONSTRUCTION &amp; R.F. CALCULATION:</text>
+      ${rowsHtml}
+    </g>
+  `;
+}
+
+// --------------------------------------------------------------------------
+// SHEET 1 - PROBLEM 1: PLAIN SCALE (1 cm = 1 m, max 6 m, show 4 m 6 dm)
+// --------------------------------------------------------------------------
+function solvePlainScaleQ1(p) {
+  const gCalc = document.getElementById("g-calculations");
+  const gConstruction = document.getElementById("g-construction");
+  const gProjectors = document.getElementById("g-projectors");
+  const gCurve = document.getElementById("g-curve");
+  const gLabels = document.getElementById("g-labels");
+  const gDimensions = document.getElementById("g-dimensions");
+  const ledgerBody = document.getElementById("ledger-body");
+
+  const maxM = 6;
+  const lenCm = 6;
+  const targetM = 4;
+  const targetDm = 6;
+
+  if (ledgerBody) {
+    ledgerBody.innerHTML = `
+      <tr><td>Scale Given</td><td>1 cm represents 1 m</td><td>1 cm : 100 cm</td></tr>
+      <tr><td>R.F.</td><td>Dimension of Drawing / Object</td><td>1 / 100</td></tr>
+      <tr><td>Length of Scale</td><td>R.F. x Max Distance (6 m = 600 cm)</td><td>6.00 cm (60 mm)</td></tr>
+      <tr><td>Main Divisions</td><td>6 equal parts (1 m each)</td><td>1.00 cm / div</td></tr>
+      <tr><td>Sub-Divisions (Left)</td><td>10 equal parts (1 dm each)</td><td>1.00 mm / div</td></tr>
+      <tr><td>Measured Distance</td><td>4 m right + 6 dm left</td><td>4 m 6 dm (4.60 cm)</td></tr>
+    `;
+  }
+
+  let hudTool = "✏️ Calculation & 2H Pencil";
+  let hudText = "Blank sheet ready.";
+
+  // Phase 1: On-Sheet R.F. & Length Calculation (0.00 -> 0.24)
+  renderSheetCalculations(gCalc, p, [
+    { text: "a) R.F. = Dimension of Drawing / Dimension of Object = 1 cm / 1 m = 1 / 100" },
+    { text: "b) Length of Scale = R.F. x Max Distance = (1 / 100) x 600 cm = 6.0 cm", highlight: true },
+    { text: "c) Divide 6 cm into 6 main parts (1 m each); divide 1st part into 10 parts (1 dm each)." }
+  ]);
+  if (p > 0.0 && p < 0.24) {
+    hudTool = "🧮 R.F. & Scale Length Calculation";
+    hudText = "Step 1: Calculate R.F. = 1 cm / 1 m = 1/100, and Length of Scale = (1/100) x 600 cm = 6 cm.";
+  }
+
+  // Drawn enlarged cleanly on sheet so 1 cm = 72 px (6 cm = 432 px)
+  const cmPx = 72;
+  const totalW = lenCm * cmPx; // 432
+  const barH = 38;
+  const leftX = -totalW / 2; // -216
+  const botY = 40;
+  const topY = botY - barH;
+
+  // Phase 2: Main 6 cm Scale Bar & 6 Equal Divisions (0.24 -> 0.50)
+  if (p > 0.24) {
+    const p2 = Math.min(1.0, (p - 0.24) / 0.26);
+    hudTool = "📐 Mini-Drafter & Acute-Angle Division";
+    hudText = "Step 2: Draw 6 cm bar (height ~1 cm) and divide into 6 equal 1 m parts using acute-angle line.";
+
+    const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    bar.setAttribute("x", leftX); bar.setAttribute("y", topY);
+    bar.setAttribute("width", totalW); bar.setAttribute("height", barH);
+    bar.setAttribute("class", "ellipse-curve");
+    bar.setAttribute("style", "stroke-width:1.6;");
+    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.45));
+    gCurve.appendChild(bar);
+
+    // Acute-angle division line from bottom-left (leftX, botY)
+    const ang = 0.58;
+    const auxLen = totalW * 0.85;
+    const auxEndX = leftX + auxLen * Math.cos(ang);
+    const auxEndY = botY + auxLen * Math.sin(ang);
+    const pAux = Math.min(1.0, Math.max(0, (p2 - 0.3) / 0.7));
+
+    const lAux = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    lAux.setAttribute("x1", leftX); lAux.setAttribute("y1", botY);
+    lAux.setAttribute("x2", auxEndX); lAux.setAttribute("y2", auxEndY);
+    lAux.setAttribute("class", "proj-line");
+    setStrokeDraw(lAux, auxLen, pAux);
+    gConstruction.appendChild(lAux);
+
+    for (let i = 1; i <= maxM; i++) {
+      if (pAux >= i / maxM) {
+        const divX = leftX + i * cmPx;
+        const axX = leftX + (i / maxM) * (auxEndX - leftX);
+        const axY = botY + (i / maxM) * (auxEndY - botY);
+
+        const par = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        par.setAttribute("x1", axX); par.setAttribute("y1", axY);
+        par.setAttribute("x2", divX); par.setAttribute("y2", botY);
+        par.setAttribute("class", "proj-line");
+        gConstruction.appendChild(par);
+        gLabels.innerHTML += `<text x="${axX - 6}" y="${axY + 10}" class="pt-label" style="font-size:7.5px;">${i}'</text>`;
+
+        if (i < maxM) {
+          const vDiv = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          vDiv.setAttribute("x1", divX); vDiv.setAttribute("y1", botY);
+          vDiv.setAttribute("x2", divX); vDiv.setAttribute("y2", topY);
+          vDiv.setAttribute("class", "axis-line");
+          vDiv.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
+          gConstruction.appendChild(vDiv);
+        }
+
+        const lbl = i === 1 ? "0" : (i - 1).toString();
+        gLabels.innerHTML += `<text x="${divX}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`;
+      }
+    }
+    if (pAux > 0.2) {
+      gLabels.innerHTML += `<text x="${leftX}" y="${botY + 13}" class="pt-label" text-anchor="middle">10</text>`;
+      gLabels.innerHTML += `<text x="${leftX - 24}" y="${botY + 13}" class="pt-label" style="font-size:8px;">dm</text>`;
+      gLabels.innerHTML += `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8px;">m</text>`;
+    }
+  }
+
+  // Phase 3: Sub-divide Left 1 m Block into 10 Decimeters (0.50 -> 0.78)
+  if (p > 0.50) {
+    const p3 = Math.min(1.0, (p - 0.50) / 0.28);
+    hudTool = "📐 Set-Square (10 Sub-Divisions)";
+    hudText = "Step 3: Sub-divide the left 1 m block into 10 equal parts (1 dm each) using steep acute-angle line.";
+
+    const subAuxX = leftX + 20;
+    const subAuxY = botY + 150;
+    const lSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    lSub.setAttribute("x1", leftX); lSub.setAttribute("y1", botY);
+    lSub.setAttribute("x2", subAuxX); lSub.setAttribute("y2", subAuxY);
+    lSub.setAttribute("class", "proj-line");
+    setStrokeDraw(lSub, Math.hypot(20, 150), Math.min(1.0, p3 / 0.3));
+    gProjectors.appendChild(lSub);
+
+    for (let s = 1; s <= 10; s++) {
+      if (p3 >= s / 10) {
+        const sx = leftX + cmPx * (1 - s / 10);
+        const axX = leftX + ((10 - s) / 10) * 20;
+        const axY = botY + ((10 - s) / 10) * 150;
+
+        if (s < 10) {
+          const vSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          vSub.setAttribute("x1", sx); vSub.setAttribute("y1", botY);
+          vSub.setAttribute("x2", sx); vSub.setAttribute("y2", topY);
+          vSub.setAttribute("class", "proj-line");
+          vSub.setAttribute("style", "stroke:#64748b; stroke-width:0.65;");
+          gProjectors.appendChild(vSub);
+
+          const parS = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          parS.setAttribute("x1", axX); parS.setAttribute("y1", axY);
+          parS.setAttribute("x2", sx); parS.setAttribute("y2", botY);
+          parS.setAttribute("class", "proj-line");
+          parS.setAttribute("style", "stroke:#cbd5e1; stroke-width:0.5;");
+          gProjectors.appendChild(parS);
+        }
+      }
+    }
+  }
+
+  // Phase 4: Mark & Dimension 4 m 6 dm (0.78 -> 1.00)
+  if (p > 0.78) {
+    const p4 = Math.min(1.0, (p - 0.78) / 0.22);
+    hudTool = "📏 Dimensioning (4 m 6 dm)";
+    hudText = "Complete! Mark 6 dm left of 0 and 4 m right of 0 -> Total = 4 m 6 dm (4.6 cm on scale).";
+
+    const xLeftMark = leftX + cmPx * (1 - targetDm / 10); // 6 dm left of 0
+    const xRightMark = leftX + (1 + targetM) * cmPx;       // 4 m right of 0
+    const dimY = topY - 28;
+
+    [xLeftMark, xRightMark].forEach(x => {
+      const ext = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      ext.setAttribute("x1", x); ext.setAttribute("y1", topY);
+      ext.setAttribute("x2", x); ext.setAttribute("y2", dimY - 6);
+      ext.setAttribute("class", "ext-line");
+      ext.setAttribute("style", "stroke:#dc2626; stroke-width:0.9;");
+      gDimensions.appendChild(ext);
+    });
+
+    const dLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    dLine.setAttribute("x1", xLeftMark); dLine.setAttribute("y1", dimY);
+    dLine.setAttribute("x2", xRightMark); dLine.setAttribute("y2", dimY);
+    dLine.setAttribute("class", "dim-line");
+    dLine.setAttribute("marker-start", "url(#arrow-dim-start)");
+    dLine.setAttribute("marker-end", "url(#arrow-dim-end)");
+    setStrokeDraw(dLine, xRightMark - xLeftMark, p4);
+    gDimensions.appendChild(dLine);
+
+    const popM = getPopStyle(p4, 0.35);
+    gDimensions.innerHTML += `
+      <g transform="translate(${(xLeftMark + xRightMark) / 2}, ${dimY})">
+        <g style="${popM}">
+          <rect x="-34" y="-8" width="68" height="16" class="meas-badge-bg" stroke="#dc2626"/>
+          <text x="0" y="0" class="meas-badge-text" fill="#b91c1c">${targetM} m ${targetDm} dm</text>
+        </g>
+      </g>
+    `;
+  }
+
+  updateVideoHUD(p, "Plain Scale (Q1)", hudTool, hudText);
+}
+
+// --------------------------------------------------------------------------
+// SHEET 1 - PROBLEM 4: DIAGONAL SCALE (Delhi-Agra 200 km = 5 cm, max 600 km)
+// Show: 222 km, 336 km, 459 km, 569 km
+// --------------------------------------------------------------------------
+function solveDiagonalScaleQ4(p) {
+  const gCalc = document.getElementById("g-calculations");
+  const gConstruction = document.getElementById("g-construction");
+  const gProjectors = document.getElementById("g-projectors");
+  const gCurve = document.getElementById("g-curve");
+  const gLabels = document.getElementById("g-labels");
+  const gDimensions = document.getElementById("g-dimensions");
+  const ledgerBody = document.getElementById("ledger-body");
+
+  if (ledgerBody) {
+    ledgerBody.innerHTML = `
+      <tr><td>Map Scale</td><td>5 cm represents 200 km</td><td>5 cm : 200 x 10^5 cm</td></tr>
+      <tr><td>R.F.</td><td>5 / (200 x 10^5)</td><td>1 / 40,00,000</td></tr>
+      <tr><td>Length of Scale</td><td>(1 / 40,00,000) x 600 x 10^5 cm</td><td>15.00 cm (150 mm)</td></tr>
+      <tr><td>Main Divisions</td><td>6 equal parts (100 km each)</td><td>2.50 cm / div</td></tr>
+      <tr><td>Sub-Divisions &amp; Rows</td><td>10 tens (10 km) x 10 units (1 km)</td><td>10 x 10 Diagonal Grid</td></tr>
+      <tr><td>Distances Marked</td><td>222 km, 336 km, 459 km, 569 km</td><td>4 Stacked Arrows</td></tr>
+    `;
+  }
+
+  let hudTool = "✏️ Calculation & 2H Pencil";
+  let hudText = "Blank sheet ready.";
+
+  // Phase 1: On-Sheet R.F. & Length of Scale Calculation (0.00 -> 0.22)
+  renderSheetCalculations(gCalc, p, [
+    { text: "R.F. = 5 cm / 200 km = 5 / (200 x 1000 x 100) = 1 / 40,00,000" },
+    { text: "Length of Scale = R.F. x Max Distance = (1 / 40,00,000) x 600 x 10^5 = 15 cm", highlight: true },
+    { text: "Divide 15 cm into 6 parts (100 km each), 1st part into 10 (10 km), height into 10 (1 km)." }
+  ]);
+  if (p > 0.0 && p < 0.22) {
+    hudTool = "🧮 R.F. & Scale Length Calculation";
+    hudText = "Step 1: R.F. = 5 cm / 200 km = 1/40,00,000; Length of Scale = (1/40,00,000) x 600 km = 15 cm.";
+  }
+
+  // Scale Bar Geometry (15 cm drawn at 34 px/cm -> 510 px wide)
+  const blockW = 85;
+  const totalW = 6 * blockW; // 510
+  const barH = 110;          // 10 rows x 11 px
+  const rowH = barH / 10;
+  const leftX = -totalW / 2; // -255
+  const botY = 145;
+  const topY = botY - barH;  // 35
+
+  // Phase 2: Main 15 cm Rectangle & 6 Blocks of 100 km (0.22 -> 0.42)
+  if (p > 0.22) {
+    const p2 = Math.min(1.0, (p - 0.22) / 0.20);
+    hudTool = "📐 Mini-Drafter & Acute-Angle Division";
+    hudText = "Step 2: Draw 15 cm x 5 cm rectangle and divide into 6 main blocks (100 km each): 100, 0, 100, 200, 300, 400, 500.";
+
+    const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    bar.setAttribute("x", leftX); bar.setAttribute("y", topY);
+    bar.setAttribute("width", totalW); bar.setAttribute("height", barH);
+    bar.setAttribute("class", "ellipse-curve");
+    bar.setAttribute("style", "stroke-width:1.5;");
+    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.4));
+    gCurve.appendChild(bar);
+
+    for (let i = 1; i < 6; i++) {
+      if (p2 >= 0.35 + (i / 6) * 0.65) {
+        const x = leftX + i * blockW;
+        const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        vLine.setAttribute("x1", x); vLine.setAttribute("y1", botY);
+        vLine.setAttribute("x2", x); vLine.setAttribute("y2", topY);
+        vLine.setAttribute("class", "axis-line");
+        vLine.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
+        gConstruction.appendChild(vLine);
+      }
+    }
+
+    if (p2 > 0.5) {
+      const labels = ["100", "0", "100", "200", "300", "400", "500"];
+      labels.forEach((lbl, idx) => {
+        gLabels.innerHTML += `<text x="${leftX + idx * blockW}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`;
+      });
+      gLabels.innerHTML += `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8px;">km</text>`;
+    }
+  }
+
+  // Phase 3: 10 Horizontal Rows (1 km) & 10 Diagonals (10 km) in Left Block (0.42 -> 0.72)
+  if (p > 0.42) {
+    const p3 = Math.min(1.0, (p - 0.42) / 0.30);
+    hudTool = "📐 Diagonal Grid Construction (2H Pencil)";
+    hudText = "Step 3: Draw 10 horizontal rows (0..10 single km) and 10 slanted diagonals in the left 100 km block.";
+
+    // 10 horizontal rows
+    for (let r = 1; r < 10; r++) {
+      if (p3 >= r / 20) {
+        const y = botY - r * rowH;
+        const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        hLine.setAttribute("x1", leftX); hLine.setAttribute("y1", y);
+        hLine.setAttribute("x2", leftX + totalW); hLine.setAttribute("y2", y);
+        hLine.setAttribute("class", "proj-line");
+        hLine.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
+        gConstruction.appendChild(hLine);
+        gLabels.innerHTML += `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+      }
+    }
+    gLabels.innerHTML += `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`;
+
+    // 10 slanted diagonals in left block (joining bottom k*10 to top (k+1)*10)
+    const subW = blockW / 10;
+    for (let k = 0; k < 10; k++) {
+      if (p3 >= 0.4 + (k / 10) * 0.6) {
+        const xBot = leftX + blockW - k * subW;       // 0, 10, 20... from 0 going left
+        const xTop = leftX + blockW - (k + 1) * subW; // shifted 1 step left at top
+        const diag = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        diag.setAttribute("x1", xBot); diag.setAttribute("y1", botY);
+        diag.setAttribute("x2", xTop); diag.setAttribute("y2", topY);
+        diag.setAttribute("class", "proj-line");
+        diag.setAttribute("style", "stroke:#475569; stroke-width:0.75;");
+        gProjectors.appendChild(diag);
+      }
+    }
+    if (p3 > 0.6) {
+      gLabels.innerHTML += `<text x="${leftX + blockW - 5 * subW}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:7.5px;">50</text>`;
+    }
+  }
+
+  // Phase 4: Mark 222 km, 336 km, 459 km, 569 km with Circled Points & Stacked Arrows (0.72 -> 1.00)
+  if (p > 0.72) {
+    const readings = [
+      { val: 222, h: 2, t: 2, u: 2, yOff: 22 },
+      { val: 336, h: 3, t: 3, u: 6, yOff: 44 },
+      { val: 459, h: 4, t: 5, u: 9, yOff: 66 },
+      { val: 569, h: 5, t: 6, u: 9, yOff: 88 }
+    ];
+    const perR = 0.28 / readings.length;
+
+    readings.forEach((rd, idx) => {
+      const rStart = 0.72 + idx * perR;
+      if (p <= rStart) return;
+      const sr = Math.min(1.0, (p - rStart) / perR);
+      if (sr < 1.0) {
+        hudTool = "🎯 Reading Diagonal Scale";
+        hudText = `Step 4.${idx + 1}: Locate ${rd.val} km -> ${rd.h}00 km right of 0, diagonal ${rd.t}0 km, row ${rd.u} km!`;
+      } else if (idx === readings.length - 1) {
+        hudTool = "📏 Complete (Diagonal Scale Q4)";
+        hudText = "Complete! All 4 distances (222 km, 336 km, 459 km, 569 km) marked on 15 cm Diagonal Scale.";
+      }
+
+      const subW = blockW / 10;
+      const xLeftDot = leftX + blockW - (rd.t + rd.u / 10) * subW;
+      const yDot = botY - rd.u * rowH;
+      const xRightMark = leftX + (1 + rd.h) * blockW;
+      const dimY = topY - rd.yOff;
+
+      // Circled locus dot at exact diagonal intersection
+      const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      dot.setAttribute("cx", xLeftDot); dot.setAttribute("cy", yDot); dot.setAttribute("r", 3.5);
+      dot.setAttribute("fill", "none"); dot.setAttribute("stroke", "#dc2626"); dot.setAttribute("stroke-width", "1.3");
+      gDimensions.appendChild(dot);
+
+      const cDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      cDot.setAttribute("cx", xLeftDot); cDot.setAttribute("cy", yDot); cDot.setAttribute("r", 1.5);
+      cDot.setAttribute("style", "fill:#dc2626 !important;");
+      gDimensions.appendChild(cDot);
+
+      // Extension lines up to stacked arrow
+      [[xLeftDot, yDot], [xRightMark, topY]].forEach(([ex, ey]) => {
+        const ext = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        ext.setAttribute("x1", ex); ext.setAttribute("y1", ey);
+        ext.setAttribute("x2", ex); ext.setAttribute("y2", dimY - 4);
+        ext.setAttribute("class", "ext-line");
+        gDimensions.appendChild(ext);
+      });
+
+      const dLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      dLine.setAttribute("x1", xLeftDot); dLine.setAttribute("y1", dimY);
+      dLine.setAttribute("x2", xRightMark); dLine.setAttribute("y2", dimY);
+      dLine.setAttribute("class", "dim-line");
+      dLine.setAttribute("marker-start", "url(#arrow-dim-start)");
+      dLine.setAttribute("marker-end", "url(#arrow-dim-end)");
+      setStrokeDraw(dLine, xRightMark - xLeftDot, sr);
+      gDimensions.appendChild(dLine);
+
+      if (sr > 0.4) {
+        gDimensions.innerHTML += `
+          <g transform="translate(${(xLeftDot + xRightMark) / 2}, ${dimY})">
+            <rect x="-26" y="-7.5" width="52" height="15" class="meas-badge-bg"/>
+            <text x="0" y="0" class="meas-badge-text" style="font-size:8px;">${rd.val} km</text>
+          </g>
+        `;
+      }
+    });
+  }
+
+  updateVideoHUD(p, "Diagonal Scale (Q4)", hudTool, hudText);
+}
+
+// --------------------------------------------------------------------------
+// SHEET 1 - PROBLEM 5: DIAGONAL SCALE (Land 1.28 ha = 8 sq cm, show 438 m)
+// --------------------------------------------------------------------------
+function solveDiagonalScaleQ5(p) {
+  const gCalc = document.getElementById("g-calculations");
+  const gConstruction = document.getElementById("g-construction");
+  const gProjectors = document.getElementById("g-projectors");
+  const gCurve = document.getElementById("g-curve");
+  const gLabels = document.getElementById("g-labels");
+  const gDimensions = document.getElementById("g-dimensions");
+  const ledgerBody = document.getElementById("ledger-body");
+
+  if (ledgerBody) {
+    ledgerBody.innerHTML = `
+      <tr><td>Area Given</td><td>8 sq cm = 1.28 hectares</td><td>1 sq cm = 1600 sq m</td></tr>
+      <tr><td>Linear Scale</td><td>sqrt(1 sq cm) = sqrt(1600 sq m)</td><td>1 cm = 40 m</td></tr>
+      <tr><td>R.F.</td><td>1 cm / (40 x 100 cm)</td><td>1 / 4,000</td></tr>
+      <tr><td>Length of Scale</td><td>(1 / 4000) x 500 x 100 cm</td><td>12.50 cm (125 mm)</td></tr>
+      <tr><td>Main Divisions</td><td>5 equal parts (100 m each)</td><td>2.50 cm / div</td></tr>
+      <tr><td>Distance Marked</td><td>400 m + 30 m + 8 m</td><td>438 m</td></tr>
+    `;
+  }
+
+  let hudTool = "✏️ Calculation & 2H Pencil";
+  let hudText = "Blank sheet ready.";
+
+  // Phase 1: Area-to-Linear R.F. Calculation (0.00 -> 0.24)
+  renderSheetCalculations(gCalc, p, [
+    { text: "Area: 8 sq cm = 1.28 ha = 12,800 sq m  =>  1 sq cm = 1600 sq m  =>  1 cm = 40 m" },
+    { text: "R.F. = 1 cm / 40 m = 1 / 4000" },
+    { text: "Max = 500 m  =>  Length of Scale = (1 / 4000) x 500 x 100 cm = 12.5 cm", highlight: true }
+  ]);
+  if (p > 0.0 && p < 0.24) {
+    hudTool = "🧮 Area-to-Linear R.F. Calculation";
+    hudText = "Step 1: sqrt(1.28 ha / 8 sq cm) -> 1 cm = 40 m -> R.F. = 1/4000 -> Length = 12.5 cm (for 500 m).";
+  }
+
+  const blockW = 92;
+  const totalW = 5 * blockW; // 460
+  const barH = 110;
+  const rowH = barH / 10;
+  const leftX = -totalW / 2;
+  const botY = 140;
+  const topY = botY - barH;
+
+  if (p > 0.24) {
+    const p2 = Math.min(1.0, (p - 0.24) / 0.22);
+    hudTool = "📐 Mini-Drafter (5 Main Blocks)";
+    hudText = "Step 2: Draw 12.5 cm bar and divide into 5 equal parts (100 m each): 100, 0, 100, 200, 300, 400 m.";
+
+    const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    bar.setAttribute("x", leftX); bar.setAttribute("y", topY);
+    bar.setAttribute("width", totalW); bar.setAttribute("height", barH);
+    bar.setAttribute("class", "ellipse-curve");
+    bar.setAttribute("style", "stroke-width:1.5;");
+    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.4));
+    gCurve.appendChild(bar);
+
+    for (let i = 1; i < 5; i++) {
+      if (p2 >= 0.35 + (i / 5) * 0.65) {
+        const x = leftX + i * blockW;
+        const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        vLine.setAttribute("x1", x); vLine.setAttribute("y1", botY);
+        vLine.setAttribute("x2", x); vLine.setAttribute("y2", topY);
+        vLine.setAttribute("class", "axis-line");
+        vLine.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
+        gConstruction.appendChild(vLine);
+      }
+    }
+    if (p2 > 0.5) {
+      ["100", "0", "100", "200", "300", "400"].forEach((lbl, idx) => {
+        gLabels.innerHTML += `<text x="${leftX + idx * blockW}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`;
+      });
+      gLabels.innerHTML += `<text x="${leftX + totalW + 16}" y="${botY + 13}" class="pt-label" style="font-size:8px;">m</text>`;
+    }
+  }
+
+  if (p > 0.46) {
+    const p3 = Math.min(1.0, (p - 0.46) / 0.28);
+    hudTool = "📐 Diagonal Grid (10 m x 1 m)";
+    hudText = "Step 3: Draw 10 horizontal rows (1 m each) and 10 slanted diagonals in left 100 m block (10 m each).";
+
+    for (let r = 1; r < 10; r++) {
+      if (p3 >= r / 20) {
+        const y = botY - r * rowH;
+        const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        hLine.setAttribute("x1", leftX); hLine.setAttribute("y1", y);
+        hLine.setAttribute("x2", leftX + totalW); hLine.setAttribute("y2", y);
+        hLine.setAttribute("class", "proj-line");
+        hLine.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
+        gConstruction.appendChild(hLine);
+        gLabels.innerHTML += `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+      }
+    }
+    gLabels.innerHTML += `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`;
+
+    const subW = blockW / 10;
+    for (let k = 0; k < 10; k++) {
+      if (p3 >= 0.4 + (k / 10) * 0.6) {
+        const xBot = leftX + blockW - k * subW;
+        const xTop = leftX + blockW - (k + 1) * subW;
+        const diag = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        diag.setAttribute("x1", xBot); diag.setAttribute("y1", botY);
+        diag.setAttribute("x2", xTop); diag.setAttribute("y2", topY);
+        diag.setAttribute("class", "proj-line");
+        diag.setAttribute("style", "stroke:#475569; stroke-width:0.75;");
+        gProjectors.appendChild(diag);
+      }
+    }
+  }
+
+  if (p > 0.74) {
+    const p4 = Math.min(1.0, (p - 0.74) / 0.26);
+    hudTool = "🎯 Reading 438 m on Diagonal Scale";
+    hudText = "Complete! Locate 400 m right of 0, diagonal 30 m, row 8 m -> Total = 438 m.";
+
+    const subW = blockW / 10;
+    const xLeftDot = leftX + blockW - 3.8 * subW; // 30 m + 8 m
+    const yDot = botY - 8 * rowH;
+    const xRightMark = leftX + 5 * blockW;        // 400 m
+    const dimY = topY - 30;
+
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("cx", xLeftDot); dot.setAttribute("cy", yDot); dot.setAttribute("r", 3.5);
+    dot.setAttribute("fill", "none"); dot.setAttribute("stroke", "#dc2626"); dot.setAttribute("stroke-width", "1.3");
+    gDimensions.appendChild(dot);
+
+    const cDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    cDot.setAttribute("cx", xLeftDot); cDot.setAttribute("cy", yDot); cDot.setAttribute("r", 1.5);
+    cDot.setAttribute("style", "fill:#dc2626 !important;");
+    gDimensions.appendChild(cDot);
+
+    [[xLeftDot, yDot], [xRightMark, topY]].forEach(([ex, ey]) => {
+      const ext = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      ext.setAttribute("x1", ex); ext.setAttribute("y1", ey);
+      ext.setAttribute("x2", ex); ext.setAttribute("y2", dimY - 4);
+      ext.setAttribute("class", "ext-line");
+      gDimensions.appendChild(ext);
+    });
+
+    const dLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    dLine.setAttribute("x1", xLeftDot); dLine.setAttribute("y1", dimY);
+    dLine.setAttribute("x2", xRightMark); dLine.setAttribute("y2", dimY);
+    dLine.setAttribute("class", "dim-line");
+    dLine.setAttribute("marker-start", "url(#arrow-dim-start)");
+    dLine.setAttribute("marker-end", "url(#arrow-dim-end)");
+    setStrokeDraw(dLine, xRightMark - xLeftDot, p4);
+    gDimensions.appendChild(dLine);
+
+    if (p4 > 0.4) {
+      gDimensions.innerHTML += `
+        <g transform="translate(${(xLeftDot + xRightMark) / 2}, ${dimY})">
+          <rect x="-26" y="-8" width="52" height="16" class="meas-badge-bg" stroke="#dc2626"/>
+          <text x="0" y="0" class="meas-badge-text" fill="#b91c1c">438 m</text>
+        </g>
+      `;
+    }
+  }
+
+  updateVideoHUD(p, "Diagonal Scale (Q5)", hudTool, hudText);
+}
