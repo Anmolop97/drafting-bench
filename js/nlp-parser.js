@@ -38,6 +38,10 @@ function parseProblemText(text, autoPlay = false) {
     method = 'sheet1_diag_q4';
     curveName = 'Diagonal Scale';
     methodName = 'Delhi-Agra 600 km (Single km)';
+  } else if (lower.includes('hectometer') || lower.includes('36 km') || lower.includes('45 cm') || lower.includes('8.3 km')) {
+    method = 'sheet1_plain_q2';
+    curveName = 'Plain Scale';
+    methodName = '45 cm = 36 km (Max 12 km)';
   } else if (lower.includes('decimeter') || lower.includes('plain scale') || (lower.includes('1 cm = 1 m') && lower.includes('6 m'))) {
     method = 'sheet1_plain_q1';
     curveName = 'Plain Scale';
@@ -170,6 +174,10 @@ function parseProblemText(text, autoPlay = false) {
       state.scale = 1.0;
       tbScaleVal.textContent = "1:100";
       summaryParams = "R.F. = 1/100 | Length = 6 cm | 4 m 6 dm";
+    } else if (method === 'sheet1_plain_q2') {
+      state.scale = 1.0;
+      tbScaleVal.textContent = "1:80K";
+      summaryParams = "R.F. = 1/80,000 | Length = 15 cm | 8.3 km";
     } else if (method === 'sheet1_diag_q4') {
       state.scale = 1.0;
       tbScaleVal.textContent = "1:40L";

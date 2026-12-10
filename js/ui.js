@@ -23,6 +23,8 @@ function renderCurrentMethod(p) {
 
   if (currentMethod === "sheet1_plain_q1") {
     solvePlainScaleQ1(p);
+  } else if (currentMethod === "sheet1_plain_q2") {
+    solvePlainScaleQ2(p);
   } else if (currentMethod === "sheet1_diag_q4") {
     solveDiagonalScaleQ4(p);
   } else if (currentMethod === "sheet1_diag_q5") {
@@ -54,6 +56,7 @@ function switchSheet(sheetNum) {
     if (pillsWrap) {
       pillsWrap.innerHTML = `
         <button class="sample-pill" data-problem="1. Draw a scale 1 cm = 1 m to read decimeters, to measure maximum distance of 6 m. Show on it a distance of 4 m and 6 dm.">S1-Q1: Plain Scale 6m (4m 6dm)</button>
+        <button class="sample-pill" data-problem="2. In a map a 36 km distance is shown by a line 45 cm long. Calculate the R.F. and construct a plain scale to read kilometers and hectometers, for max 12 km. Show a distance of 8.3 km on it.">S1-Q2: Plain Scale 12km (8.3km)</button>
         <button class="sample-pill" data-problem="4. The distance between Delhi and Agra is 200 km. In a railway map it is represented by a line 5 cm long. Find its R.F. Draw a diagonal scale to show single km and maximum 600 km. Indicate 222 km, 336 km, 459 km, 569 km.">S1-Q4: Diagonal Scale 600km (Delhi-Agra)</button>
         <button class="sample-pill" data-problem="5. A rectangular plot of land of 1.28 hectares is represented on a map by a similar rectangle of 8 sq cm. Calculate RF of the scale. Draw a diagonal scale to read single meter. Show a distance of 438 m on it.">S1-Q5: Diagonal Scale 1.28ha (438m)</button>
       `;
@@ -89,6 +92,9 @@ function renderInputsArea() {
   if (currentMethod === "sheet1_plain_q1") {
     if (tbTitle) tbTitle.textContent = "PLAIN SCALE (1 CM = 1 M, READ DECIMETERS)";
     dynamicInputsArea.innerHTML = `<div class="phase-card" style="margin-top:8px;"><div class="phase-text">R.F. = 1/100 | Length = 6 cm | Target = 4 m 6 dm</div></div>`;
+  } else if (currentMethod === "sheet1_plain_q2") {
+    if (tbTitle) tbTitle.textContent = "PLAIN SCALE (12 KM, READ KM & HECTOMETERS)";
+    dynamicInputsArea.innerHTML = `<div class="phase-card" style="margin-top:8px;"><div class="phase-text">R.F. = 1/80,000 | Length = 15 cm | Target = 8 km 3 hm</div></div>`;
   } else if (currentMethod === "sheet1_diag_q4") {
     if (tbTitle) tbTitle.textContent = "DIAGONAL SCALE (DELHI-AGRA, MAX 600 KM)";
     dynamicInputsArea.innerHTML = `<div class="phase-card" style="margin-top:8px;"><div class="phase-text">R.F. = 1/40,00,000 | Length = 15 cm | 222, 336, 459, 569 km</div></div>`;

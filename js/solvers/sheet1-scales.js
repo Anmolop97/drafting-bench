@@ -571,3 +571,187 @@ function solveDiagonalScaleQ5(p) {
 
   updateVideoHUD(p, "Diagonal Scale (Q5)", hudTool, hudText);
 }
+
+// --------------------------------------------------------------------------
+// SHEET 1 - PROBLEM 2: PLAIN SCALE (45 cm = 36 km, max 12 km, show 8.3 km)
+// --------------------------------------------------------------------------
+function solvePlainScaleQ2(p) {
+  const gCalc = document.getElementById("g-calculations");
+  const gConstruction = document.getElementById("g-construction");
+  const gProjectors = document.getElementById("g-projectors");
+  const gCurve = document.getElementById("g-curve");
+  const gLabels = document.getElementById("g-labels");
+  const gDimensions = document.getElementById("g-dimensions");
+  const ledgerBody = document.getElementById("ledger-body");
+
+  const maxKm = 12;
+  const targetKm = 8;
+  const targetHm = 3;
+
+  if (ledgerBody) {
+    ledgerBody.innerHTML = `
+      <tr><td>Map Scale</td><td>45 cm represents 36 km</td><td>45 cm : 36 x 10^5 cm</td></tr>
+      <tr><td>R.F.</td><td>45 / (36 x 1000 x 100)</td><td>1 / 80,000</td></tr>
+      <tr><td>Length of Scale</td><td>(1 / 80,000) x 12 x 10^5 cm</td><td>15.00 cm (150 mm)</td></tr>
+      <tr><td>Main Divisions</td><td>12 equal parts (1 km each)</td><td>1.25 cm / div</td></tr>
+      <tr><td>Sub-Divisions (Left)</td><td>10 equal parts (1 hm each)</td><td>1.25 mm / div</td></tr>
+      <tr><td>Measured Distance</td><td>8 km right + 3 hm left</td><td>8 km 3 hm (8.3 km)</td></tr>
+    `;
+  }
+
+  let hudTool = "✏️ Calculation & 2H Pencil";
+  let hudText = "Blank sheet ready.";
+
+  renderSheetCalculations(gCalc, p, [
+    { text: "a) R.F. = 45 cm / 36 km = 45 / (36 x 1000 x 100) = 1 / 80,000" },
+    { text: "b) Length of Scale = (1 / 80,000) x 12 km = (1 / 80,000) x 12 x 10^5 = 15.0 cm", highlight: true },
+    { text: "c) Divide 15 cm into 12 parts (1 km each); divide 1st part into 10 parts (1 hm each)." }
+  ]);
+  if (p > 0.0 && p < 0.24) {
+    hudTool = "🧮 R.F. & Scale Length Calculation";
+    hudText = "Step 1: R.F. = 45 cm / 36 km = 1/80,000; Length of Scale = (1/80,000) x 12 km = 15 cm.";
+  }
+
+  const divW = 42;
+  const totalW = maxKm * divW; // 504
+  const barH = 38;
+  const leftX = -totalW / 2;   // -252
+  const botY = 40;
+  const topY = botY - barH;
+
+  if (p > 0.24) {
+    const p2 = Math.min(1.0, (p - 0.24) / 0.26);
+    hudTool = "📐 Mini-Drafter & Acute-Angle Division";
+    hudText = "Step 2: Draw 15 cm bar and divide into 12 equal parts (1 km each) using acute-angle line.";
+
+    const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    bar.setAttribute("x", leftX); bar.setAttribute("y", topY);
+    bar.setAttribute("width", totalW); bar.setAttribute("height", barH);
+    bar.setAttribute("class", "ellipse-curve");
+    bar.setAttribute("style", "stroke-width:1.6;");
+    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.45));
+    gCurve.appendChild(bar);
+
+    const ang = 0.54;
+    const auxLen = totalW * 0.88;
+    const auxEndX = leftX + auxLen * Math.cos(ang);
+    const auxEndY = botY + auxLen * Math.sin(ang);
+    const pAux = Math.min(1.0, Math.max(0, (p2 - 0.3) / 0.7));
+
+    const lAux = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    lAux.setAttribute("x1", leftX); lAux.setAttribute("y1", botY);
+    lAux.setAttribute("x2", auxEndX); lAux.setAttribute("y2", auxEndY);
+    lAux.setAttribute("class", "proj-line");
+    setStrokeDraw(lAux, auxLen, pAux);
+    gConstruction.appendChild(lAux);
+
+    for (let i = 1; i <= maxKm; i++) {
+      if (pAux >= i / maxKm) {
+        const divX = leftX + i * divW;
+        const axX = leftX + (i / maxKm) * (auxEndX - leftX);
+        const axY = botY + (i / maxKm) * (auxEndY - botY);
+
+        const par = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        par.setAttribute("x1", axX); par.setAttribute("y1", axY);
+        par.setAttribute("x2", divX); par.setAttribute("y2", botY);
+        par.setAttribute("class", "proj-line");
+        gConstruction.appendChild(par);
+        gLabels.innerHTML += `<text x="${axX - 5}" y="${axY + 10}" class="pt-label" style="font-size:7px;">${i}</text>`;
+
+        if (i < maxKm) {
+          const vDiv = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          vDiv.setAttribute("x1", divX); vDiv.setAttribute("y1", botY);
+          vDiv.setAttribute("x2", divX); vDiv.setAttribute("y2", topY);
+          vDiv.setAttribute("class", "axis-line");
+          vDiv.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
+          gConstruction.appendChild(vDiv);
+        }
+
+        const lbl = i === 1 ? "0" : (i - 1).toString();
+        gLabels.innerHTML += `<text x="${divX}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:8px;">${lbl}</text>`;
+      }
+    }
+    if (pAux > 0.2) {
+      gLabels.innerHTML += `<text x="${leftX}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:8px;">10</text>`;
+      gLabels.innerHTML += `<text x="${leftX - 22}" y="${botY + 13}" class="pt-label" style="font-size:8px;">hm</text>`;
+      gLabels.innerHTML += `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8px;">km</text>`;
+    }
+  }
+
+  if (p > 0.50) {
+    const p3 = Math.min(1.0, (p - 0.50) / 0.28);
+    hudTool = "📐 Set-Square (10 Hectometer Sub-Divisions)";
+    hudText = "Step 3: Sub-divide the left 1 km block into 10 equal parts (1 hm each).";
+
+    const subAuxX = leftX + 18;
+    const subAuxY = botY + 145;
+    const lSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    lSub.setAttribute("x1", leftX); lSub.setAttribute("y1", botY);
+    lSub.setAttribute("x2", subAuxX); lSub.setAttribute("y2", subAuxY);
+    lSub.setAttribute("class", "proj-line");
+    setStrokeDraw(lSub, Math.hypot(18, 145), Math.min(1.0, p3 / 0.3));
+    gProjectors.appendChild(lSub);
+
+    for (let s = 1; s < 10; s++) {
+      if (p3 >= s / 10) {
+        const sx = leftX + divW * (1 - s / 10);
+        const axX = leftX + ((10 - s) / 10) * 18;
+        const axY = botY + ((10 - s) / 10) * 145;
+
+        const vSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        vSub.setAttribute("x1", sx); vSub.setAttribute("y1", botY);
+        vSub.setAttribute("x2", sx); vSub.setAttribute("y2", topY);
+        vSub.setAttribute("class", "proj-line");
+        vSub.setAttribute("style", "stroke:#64748b; stroke-width:0.65;");
+        gProjectors.appendChild(vSub);
+
+        const parS = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        parS.setAttribute("x1", axX); parS.setAttribute("y1", axY);
+        parS.setAttribute("x2", sx); parS.setAttribute("y2", botY);
+        parS.setAttribute("class", "proj-line");
+        parS.setAttribute("style", "stroke:#cbd5e1; stroke-width:0.5;");
+        gProjectors.appendChild(parS);
+      }
+    }
+  }
+
+  if (p > 0.78) {
+    const p4 = Math.min(1.0, (p - 0.78) / 0.22);
+    hudTool = "📏 Dimensioning (8 km 3 hm)";
+    hudText = "Complete! Mark 3 hm left of 0 and 8 km right of 0 -> Total = 8 km 3 hm (8.3 km).";
+
+    const xLeftMark = leftX + divW * (1 - targetHm / 10);
+    const xRightMark = leftX + (1 + targetKm) * divW;
+    const dimY = topY - 28;
+
+    [xLeftMark, xRightMark].forEach(x => {
+      const ext = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      ext.setAttribute("x1", x); ext.setAttribute("y1", topY);
+      ext.setAttribute("x2", x); ext.setAttribute("y2", dimY - 6);
+      ext.setAttribute("class", "ext-line");
+      ext.setAttribute("style", "stroke:#dc2626; stroke-width:0.9;");
+      gDimensions.appendChild(ext);
+    });
+
+    const dLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    dLine.setAttribute("x1", xLeftMark); dLine.setAttribute("y1", dimY);
+    dLine.setAttribute("x2", xRightMark); dLine.setAttribute("y2", dimY);
+    dLine.setAttribute("class", "dim-line");
+    dLine.setAttribute("marker-start", "url(#arrow-dim-start)");
+    dLine.setAttribute("marker-end", "url(#arrow-dim-end)");
+    setStrokeDraw(dLine, xRightMark - xLeftMark, p4);
+    gDimensions.appendChild(dLine);
+
+    const popM = getPopStyle(p4, 0.35);
+    gDimensions.innerHTML += `
+      <g transform="translate(${(xLeftMark + xRightMark) / 2}, ${dimY})">
+        <g style="${popM}">
+          <rect x="-36" y="-8" width="72" height="16" class="meas-badge-bg" stroke="#dc2626"/>
+          <text x="0" y="0" class="meas-badge-text" fill="#b91c1c">${targetKm} km ${targetHm} hm</text>
+        </g>
+      </g>
+    `;
+  }
+
+  updateVideoHUD(p, "Plain Scale (Q2)", hudTool, hudText);
+}

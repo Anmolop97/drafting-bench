@@ -34,6 +34,8 @@ document.addEventListener("DOMContentLoaded", () => {
       currentMethod = e.target.value;
       if (currentMethod === "sheet1_plain_q1") {
         userProblemInput.value = "1. Draw a scale 1 cm = 1 m to read decimeters, to measure maximum distance of 6 m. Show on it a distance of 4 m and 6 dm.";
+      } else if (currentMethod === "sheet1_plain_q2") {
+        userProblemInput.value = "2. In a map a 36 km distance is shown by a line 45 cm long. Calculate the R.F. and construct a plain scale to read kilometers and hectometers, for max 12 km. Show a distance of 8.3 km on it.";
       } else if (currentMethod === "sheet1_diag_q4") {
         userProblemInput.value = "4. The distance between Delhi and Agra is 200 km. In a railway map it is represented by a line 5 cm long. Find its R.F. Draw a diagonal scale to show single km and maximum 600 km. Indicate 222 km, 336 km, 459 km, 569 km.";
       } else if (currentMethod === "sheet1_diag_q5") {
