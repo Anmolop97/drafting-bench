@@ -25,9 +25,9 @@ function solveParabolaRectangle(p) {
   const divHeightCm = heightCm / divCount;
 
   // Scale for SVG sheet
-  const spanPx = 320;
+  const spanPx = 400;
   const heightPx = (heightM / spanM) * spanPx;
-  const groundY = 155;
+  const groundY = 175;
   const peakY = groundY - heightPx;
   const halfW = spanPx / 2;
 

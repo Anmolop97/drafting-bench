@@ -2,7 +2,7 @@
 // UNIVERSAL DRAFTING WORKBENCH - GLOBAL STATE & MATHEMATICAL HELPERS
 // ==========================================================================
 
-const MM_TO_PX = 2.0;
+const MM_TO_PX = 2.7;
 const TOTAL_VIDEO_DURATION_MS = 12000;
 
 let currentMethod = "ellipse_concentric";

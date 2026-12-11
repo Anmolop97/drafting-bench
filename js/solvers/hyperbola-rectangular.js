@@ -15,9 +15,9 @@ function solveHyperbolaRectangular(p) {
   const y0 = state.distY || 35;
   const c = x0 * y0; // 1750 mm^2
 
-  const ox = -200;
-  const oy = 180;
-  const s = 2.4;
+  const ox = -230;
+  const oy = 185;
+  const s = 2.7;
   const x0_px = x0 * s;
   const y0_px = y0 * s;
   const p0_x = ox + x0_px;

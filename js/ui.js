@@ -373,8 +373,8 @@ function applyTransform() {
 function fitSheetToViewport() {
   const canvasContainer = document.getElementById("canvas-container");
   if (!canvasContainer) return;
-  const availW = canvasContainer.clientWidth - 40;
-  const availH = canvasContainer.clientHeight - 40;
+  const availW = canvasContainer.clientWidth - 12;
+  const availH = canvasContainer.clientHeight - 12;
   const scaleW = availW / 1050;
   const scaleH = availH / 742;
   zoomLevel = Math.min(scaleW, scaleH);
