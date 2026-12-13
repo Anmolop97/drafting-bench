@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (btnZoomOut) {
     btnZoomOut.addEventListener("click", () => {
-      zoomLevel = Math.max(0.4, zoomLevel - 0.15);
+      zoomLevel = Math.max(0.25, zoomLevel - 0.15);
       applyTransform();
     });
   }
@@ -162,9 +162,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Mouse drag panning
   if (canvasContainer) {
+    const sheetViewport = document.getElementById("sheet-viewport");
+    const setInteracting = (active) => {
+      if (sheetViewport) sheetViewport.classList.toggle("is-interacting", active);
+    };
+
     canvasContainer.addEventListener("mousedown", (e) => {
       if (e.target.closest('.canvas-hud') || e.target.closest('button')) return;
       isPanning = true;
+      setInteracting(true);
       startX = e.clientX - panX;
       startY = e.clientY - panY;
       canvasContainer.style.cursor = "grabbing";
@@ -194,27 +200,45 @@ document.addEventListener("DOMContentLoaded", () => {
 
     window.addEventListener("mouseup", () => {
       isPanning = false;
+      setInteracting(false);
       if (canvasContainer) canvasContainer.style.cursor = "default";
     });
 
     canvasContainer.addEventListener("wheel", (e) => {
       e.preventDefault();
       const zoomDelta = e.deltaY > 0 ? -0.08 : 0.08;
-      zoomLevel = Math.max(0.35, Math.min(3.5, zoomLevel + zoomDelta));
+      zoomLevel = Math.max(0.25, Math.min(3.5, zoomLevel + zoomDelta));
       applyTransform();
     }, { passive: false });
 
-    // Mobile Touch Pan & 2-Finger Pinch-to-Zoom
+    // Mobile Touch Pan, 2-Finger Pinch-to-Zoom & Double-Tap Fit/1:1
     let touchPinchDist = null;
+    let lastTapTime = 0;
     canvasContainer.addEventListener("touchstart", (e) => {
       if (e.target.closest('.canvas-hud') || e.target.closest('button')) return;
       if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          lastTapTime = 0;
+          if (Math.abs(zoomLevel - 1.0) < 0.08) {
+            fitSheetToViewport();
+          } else {
+            zoomLevel = 1.0;
+            panX = 0;
+            panY = 0;
+            applyTransform();
+          }
+          return;
+        }
+        lastTapTime = now;
         isPanning = true;
         touchPinchDist = null;
+        setInteracting(true);
         startX = e.touches[0].clientX - panX;
         startY = e.touches[0].clientY - panY;
       } else if (e.touches.length === 2) {
         isPanning = false;
+        setInteracting(true);
         touchPinchDist = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
@@ -235,7 +259,7 @@ document.addEventListener("DOMContentLoaded", () => {
           e.touches[0].clientY - e.touches[1].clientY
         );
         const ratio = newDist / touchPinchDist;
-        zoomLevel = Math.max(0.35, Math.min(3.5, zoomLevel * ratio));
+        zoomLevel = Math.max(0.25, Math.min(3.5, zoomLevel * ratio));
         touchPinchDist = newDist;
         applyTransform();
       }
@@ -245,13 +269,18 @@ document.addEventListener("DOMContentLoaded", () => {
       if (e.touches.length === 0) {
         isPanning = false;
         touchPinchDist = null;
+        setInteracting(false);
       }
     });
   }
 
-  // Window Resize & Orientation Change
+  // Window Resize (ignore mobile URL-bar height changes) & Orientation Change
+  let lastViewportWidth = window.innerWidth;
   window.addEventListener("resize", () => {
-    fitSheetToViewport();
+    if (window.innerWidth !== lastViewportWidth) {
+      lastViewportWidth = window.innerWidth;
+      fitSheetToViewport();
+    }
   });
   window.addEventListener("orientationchange", () => {
     setTimeout(fitSheetToViewport, 150);

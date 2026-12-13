@@ -114,7 +114,7 @@ function solvePlainScaleQ1(p) {
         par.setAttribute("x2", divX); par.setAttribute("y2", botY);
         par.setAttribute("class", "proj-line");
         gConstruction.appendChild(par);
-        gLabels.innerHTML += `<text x="${axX - 6}" y="${axY + 10}" class="pt-label" style="font-size:7.5px;">${i}'</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${axX - 6}" y="${axY + 10}" class="pt-label" style="font-size:7.5px;">${i}'</text>`);
 
         if (i < maxM) {
           const vDiv = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -126,13 +126,15 @@ function solvePlainScaleQ1(p) {
         }
 
         const lbl = i === 1 ? "0" : (i - 1).toString();
-        gLabels.innerHTML += `<text x="${divX}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${divX}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`);
       }
     }
     if (pAux > 0.2) {
-      gLabels.innerHTML += `<text x="${leftX}" y="${botY + 13}" class="pt-label" text-anchor="middle">10</text>`;
-      gLabels.innerHTML += `<text x="${leftX - 24}" y="${botY + 13}" class="pt-label" style="font-size:8px;">dm</text>`;
-      gLabels.innerHTML += `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8px;">m</text>`;
+      gLabels.insertAdjacentHTML("beforeend", `
+        <text x="${leftX}" y="${botY + 13}" class="pt-label" text-anchor="middle">10</text>
+        <text x="${leftX - 24}" y="${botY + 13}" class="pt-label" style="font-size:8px;">dm</text>
+        <text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8px;">m</text>
+      `);
     }
   }
 
@@ -205,14 +207,14 @@ function solvePlainScaleQ1(p) {
     gDimensions.appendChild(dLine);
 
     const popM = getPopStyle(p4, 0.35);
-    gDimensions.innerHTML += `
+    gDimensions.insertAdjacentHTML("beforeend", `
       <g transform="translate(${(xLeftMark + xRightMark) / 2}, ${dimY})">
         <g style="${popM}">
           <rect x="-34" y="-8" width="68" height="16" class="meas-badge-bg" stroke="#dc2626"/>
           <text x="0" y="0" class="meas-badge-text" fill="#b91c1c">${targetM} m ${targetDm} dm</text>
         </g>
       </g>
-    `;
+    `);
   }
 
   updateVideoHUD(p, "Plain Scale (Q1)", hudTool, hudText);
@@ -306,7 +308,7 @@ function solveDiagonalScaleQ4(p) {
         par.setAttribute("x2", divX); par.setAttribute("y2", botY);
         par.setAttribute("class", "proj-line");
         gConstruction.appendChild(par);
-        gLabels.innerHTML += `<text x="${axX - 4}" y="${axY + 10}" class="pt-label" style="font-size:8px;">${i}'</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${axX - 4}" y="${axY + 10}" class="pt-label" style="font-size:8px;">${i}'</text>`);
 
         if (i < 6) {
           const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -322,9 +324,9 @@ function solveDiagonalScaleQ4(p) {
     if (p2 > 0.5) {
       const labels = ["100", "0", "100", "200", "300", "400", "500"];
       labels.forEach((lbl, idx) => {
-        gLabels.innerHTML += `<text x="${leftX + idx * blockW}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX + idx * blockW}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`);
       });
-      gLabels.innerHTML += `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8.5px;">km</text>`;
+      gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8.5px;">km</text>`);
     }
   }
 
@@ -359,7 +361,7 @@ function solveDiagonalScaleQ4(p) {
         parV.setAttribute("x2", leftX); parV.setAttribute("y2", targetY);
         parV.setAttribute("class", "proj-line");
         gConstruction.appendChild(parV);
-        gLabels.innerHTML += `<text x="${axX - 5}" y="${axY - 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${axX - 5}" y="${axY - 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`);
 
         if (r < 10) {
           const y = botY - r * rowH;
@@ -369,11 +371,11 @@ function solveDiagonalScaleQ4(p) {
           hLine.setAttribute("class", "proj-line");
           hLine.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
           gConstruction.appendChild(hLine);
-          gLabels.innerHTML += `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+          gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`);
         }
       }
     }
-    gLabels.innerHTML += `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`;
+    gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`);
 
     // 2) Acute-angle ray for 10 sub-divisions (10 km each) from (leftX, botY) going down-left
     const angSub = 2.15;
@@ -403,7 +405,7 @@ function solveDiagonalScaleQ4(p) {
         parS.setAttribute("x2", divSubX); parS.setAttribute("y2", botY);
         parS.setAttribute("class", "proj-line");
         gConstruction.appendChild(parS);
-        gLabels.innerHTML += `<text x="${axX - 6}" y="${axY + 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${k}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${axX - 6}" y="${axY + 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${k}</text>`);
       }
     }
 
@@ -421,7 +423,7 @@ function solveDiagonalScaleQ4(p) {
       }
     }
     if (p3 > 0.65) {
-      gLabels.innerHTML += `<text x="${leftX + blockW - 5 * subW}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:7.5px;">50</text>`;
+      gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX + blockW - 5 * subW}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:7.5px;">50</text>`);
     }
   }
 
@@ -483,12 +485,12 @@ function solveDiagonalScaleQ4(p) {
       gDimensions.appendChild(dLine);
 
       if (sr > 0.4) {
-        gDimensions.innerHTML += `
+        gDimensions.insertAdjacentHTML("beforeend", `
           <g transform="translate(${(xLeftDot + xRightMark) / 2}, ${dimY})">
             <rect x="-26" y="-7.5" width="52" height="15" class="meas-badge-bg"/>
             <text x="0" y="0" class="meas-badge-text" style="font-size:8px;">${rd.val} km</text>
           </g>
-        `;
+        `);
       }
     });
   }
@@ -582,7 +584,7 @@ function solveDiagonalScaleQ5(p) {
         par.setAttribute("x2", divX); par.setAttribute("y2", botY);
         par.setAttribute("class", "proj-line");
         gConstruction.appendChild(par);
-        gLabels.innerHTML += `<text x="${axX - 4}" y="${axY + 10}" class="pt-label" style="font-size:8px;">${i}'</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${axX - 4}" y="${axY + 10}" class="pt-label" style="font-size:8px;">${i}'</text>`);
 
         if (i < 5) {
           const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -596,9 +598,9 @@ function solveDiagonalScaleQ5(p) {
     }
     if (p2 > 0.5) {
       ["100", "0", "100", "200", "300", "400"].forEach((lbl, idx) => {
-        gLabels.innerHTML += `<text x="${leftX + idx * blockW}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX + idx * blockW}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`);
       });
-      gLabels.innerHTML += `<text x="${leftX + totalW + 16}" y="${botY + 13}" class="pt-label" style="font-size:8.5px;">m</text>`;
+      gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX + totalW + 16}" y="${botY + 13}" class="pt-label" style="font-size:8.5px;">m</text>`);
     }
   }
 
@@ -632,7 +634,7 @@ function solveDiagonalScaleQ5(p) {
         parV.setAttribute("x2", leftX); parV.setAttribute("y2", targetY);
         parV.setAttribute("class", "proj-line");
         gConstruction.appendChild(parV);
-        gLabels.innerHTML += `<text x="${axX - 5}" y="${axY - 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${axX - 5}" y="${axY - 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`);
 
         if (r < 10) {
           const y = botY - r * rowH;
@@ -642,11 +644,11 @@ function solveDiagonalScaleQ5(p) {
           hLine.setAttribute("class", "proj-line");
           hLine.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
           gConstruction.appendChild(hLine);
-          gLabels.innerHTML += `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+          gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`);
         }
       }
     }
-    gLabels.innerHTML += `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`;
+    gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`);
 
     // 2) Acute-angle ray for 10 sub-divisions (10 m each) from (leftX, botY) going down-left
     const angSub = 2.15;
@@ -676,7 +678,7 @@ function solveDiagonalScaleQ5(p) {
         parS.setAttribute("x2", divSubX); parS.setAttribute("y2", botY);
         parS.setAttribute("class", "proj-line");
         gConstruction.appendChild(parS);
-        gLabels.innerHTML += `<text x="${axX - 6}" y="${axY + 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${k}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${axX - 6}" y="${axY + 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${k}</text>`);
       }
     }
 
@@ -694,7 +696,7 @@ function solveDiagonalScaleQ5(p) {
       }
     }
     if (p3 > 0.65) {
-      gLabels.innerHTML += `<text x="${leftX + blockW - 5 * subW}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:7.5px;">50</text>`;
+      gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX + blockW - 5 * subW}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:7.5px;">50</text>`);
     }
   }
 
@@ -737,12 +739,12 @@ function solveDiagonalScaleQ5(p) {
     gDimensions.appendChild(dLine);
 
     if (p4 > 0.4) {
-      gDimensions.innerHTML += `
+      gDimensions.insertAdjacentHTML("beforeend", `
         <g transform="translate(${(xLeftDot + xRightMark) / 2}, ${dimY})">
           <rect x="-26" y="-8" width="52" height="16" class="meas-badge-bg" stroke="#dc2626"/>
           <text x="0" y="0" class="meas-badge-text" fill="#b91c1c">438 m</text>
         </g>
-      `;
+      `);
     }
   }
 
@@ -833,7 +835,7 @@ function solvePlainScaleQ2(p) {
         par.setAttribute("x2", divX); par.setAttribute("y2", botY);
         par.setAttribute("class", "proj-line");
         gConstruction.appendChild(par);
-        gLabels.innerHTML += `<text x="${axX - 5}" y="${axY + 10}" class="pt-label" style="font-size:7px;">${i}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${axX - 5}" y="${axY + 10}" class="pt-label" style="font-size:7px;">${i}</text>`);
 
         if (i < maxKm) {
           const vDiv = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -845,13 +847,15 @@ function solvePlainScaleQ2(p) {
         }
 
         const lbl = i === 1 ? "0" : (i - 1).toString();
-        gLabels.innerHTML += `<text x="${divX}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:8px;">${lbl}</text>`;
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${divX}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:8px;">${lbl}</text>`);
       }
     }
     if (pAux > 0.2) {
-      gLabels.innerHTML += `<text x="${leftX}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:8px;">10</text>`;
-      gLabels.innerHTML += `<text x="${leftX - 22}" y="${botY + 13}" class="pt-label" style="font-size:8px;">hm</text>`;
-      gLabels.innerHTML += `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8px;">km</text>`;
+      gLabels.insertAdjacentHTML("beforeend", `
+        <text x="${leftX}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:8px;">10</text>
+        <text x="${leftX - 22}" y="${botY + 13}" class="pt-label" style="font-size:8px;">hm</text>
+        <text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8px;">km</text>
+      `);
     }
   }
 
@@ -920,14 +924,14 @@ function solvePlainScaleQ2(p) {
     gDimensions.appendChild(dLine);
 
     const popM = getPopStyle(p4, 0.35);
-    gDimensions.innerHTML += `
+    gDimensions.insertAdjacentHTML("beforeend", `
       <g transform="translate(${(xLeftMark + xRightMark) / 2}, ${dimY})">
         <g style="${popM}">
           <rect x="-36" y="-8" width="72" height="16" class="meas-badge-bg" stroke="#dc2626"/>
           <text x="0" y="0" class="meas-badge-text" fill="#b91c1c">${targetKm} km ${targetHm} hm</text>
         </g>
       </g>
-    `;
+    `);
   }
 
   updateVideoHUD(p, "Plain Scale (Q2)", hudTool, hudText);
