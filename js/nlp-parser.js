@@ -207,10 +207,38 @@ function parseProblemText(text, autoPlay = false) {
     }
   }
 
-  // Update Inscribed Problem Banner on Sheet
+  // Update Inscribed Problem Banner on Sheet (wrap up to 2 lines cleanly)
   if (sheetProblemText) {
-    const displayPrompt = text.length > 80 ? text.substring(0, 77) + "..." : text;
-    sheetProblemText.textContent = displayPrompt;
+    const bannerRect = document.getElementById("problem-banner-rect");
+    const gCalc = document.getElementById("g-calculations");
+    const cleanPrompt = text.trim();
+    const maxLineChars = 102;
+    if (cleanPrompt.length <= maxLineChars) {
+      sheetProblemText.textContent = cleanPrompt;
+      if (bannerRect) bannerRect.setAttribute("height", "44");
+      if (gCalc) gCalc.setAttribute("transform", "translate(40, 90)");
+    } else {
+      let splitIdx = cleanPrompt.lastIndexOf(" ", maxLineChars);
+      if (splitIdx < 40) splitIdx = maxLineChars;
+      const line1 = cleanPrompt.slice(0, splitIdx).trim();
+      let line2 = cleanPrompt.slice(splitIdx).trim();
+      if (line2.length > maxLineChars) {
+        line2 = line2.slice(0, maxLineChars - 3).trim() + "...";
+      }
+      sheetProblemText.textContent = "";
+      const t1 = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+      t1.setAttribute("x", "14");
+      t1.setAttribute("dy", "0");
+      t1.textContent = line1;
+      const t2 = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+      t2.setAttribute("x", "14");
+      t2.setAttribute("dy", "17");
+      t2.textContent = line2;
+      sheetProblemText.appendChild(t1);
+      sheetProblemText.appendChild(t2);
+      if (bannerRect) bannerRect.setAttribute("height", "60");
+      if (gCalc) gCalc.setAttribute("transform", "translate(40, 106)");
+    }
   }
 
   // Update Status Box

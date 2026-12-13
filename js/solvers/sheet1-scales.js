@@ -5,20 +5,21 @@
 function renderSheetCalculations(gCalc, p, lines) {
   if (!gCalc || p <= 0) return;
   const popBox = getPopStyle(p, 0.01, 0.04);
+  const rowStep = 22;
   let rowsHtml = "";
   lines.forEach((line, idx) => {
     const startP = 0.03 + idx * 0.05;
     if (p >= startP) {
       const popL = getPopStyle(p, startP, 0.04);
       const cls = line.highlight ? "calc-line-highlight" : "calc-line";
-      rowsHtml += `<g style="${popL}"><text x="14" y="${28 + idx * 16}" class="${cls}">${line.text}</text></g>`;
+      rowsHtml += `<g style="${popL}"><text x="14" y="${36 + idx * rowStep}" class="${cls}">${line.text}</text></g>`;
     }
   });
-  const boxH = 22 + lines.length * 16;
+  const boxH = 26 + lines.length * rowStep;
   gCalc.innerHTML = `
     <g style="${popBox}">
-      <rect x="0" y="0" width="560" height="${boxH}" class="calc-sheet-box"/>
-      <text x="14" y="14" class="calc-sheet-title">CONSTRUCTION &amp; R.F. CALCULATION:</text>
+      <rect x="0" y="0" width="760" height="${boxH}" class="calc-sheet-box"/>
+      <text x="14" y="17" class="calc-sheet-title">CONSTRUCTION &amp; R.F. CALCULATION:</text>
       ${rowsHtml}
     </g>
   `;
@@ -264,29 +265,57 @@ function solveDiagonalScaleQ4(p) {
   const botY = 145;
   const topY = botY - barH;  // 35
 
-  // Phase 2: Main 15 cm Rectangle & 6 Blocks of 100 km (0.22 -> 0.42)
+  // Phase 2: Main 15 cm Rectangle, Acute-Angle 6-Part Division & 6 Blocks of 100 km (0.22 -> 0.42)
   if (p > 0.22) {
     const p2 = Math.min(1.0, (p - 0.22) / 0.20);
     hudTool = "📐 Mini-Drafter & Acute-Angle Division";
-    hudText = "Step 2: Draw 15 cm x 5 cm rectangle and divide into 6 main blocks (100 km each): 100, 0, 100, 200, 300, 400, 500.";
+    hudText = "Step 2: Draw 15 cm rectangle and divide into 6 main blocks (100 km each) using acute-angle line.";
 
     const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     bar.setAttribute("x", leftX); bar.setAttribute("y", topY);
     bar.setAttribute("width", totalW); bar.setAttribute("height", barH);
     bar.setAttribute("class", "ellipse-curve");
     bar.setAttribute("style", "stroke-width:1.5;");
-    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.4));
+    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.35));
     gCurve.appendChild(bar);
 
-    for (let i = 1; i < 6; i++) {
-      if (p2 >= 0.35 + (i / 6) * 0.65) {
-        const x = leftX + i * blockW;
-        const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        vLine.setAttribute("x1", x); vLine.setAttribute("y1", botY);
-        vLine.setAttribute("x2", x); vLine.setAttribute("y2", topY);
-        vLine.setAttribute("class", "axis-line");
-        vLine.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
-        gConstruction.appendChild(vLine);
+    // Acute-angle division ray (6 parts) from bottom-left (leftX, botY) going down-right
+    const angMain = 0.50;
+    const auxMainLen = 280;
+    const auxMainEndX = leftX + auxMainLen * Math.cos(angMain);
+    const auxMainEndY = botY + auxMainLen * Math.sin(angMain);
+    const pAuxMain = Math.min(1.0, Math.max(0, (p2 - 0.25) / 0.75));
+
+    if (pAuxMain > 0) {
+      const lAuxMain = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      lAuxMain.setAttribute("x1", leftX); lAuxMain.setAttribute("y1", botY);
+      lAuxMain.setAttribute("x2", auxMainEndX); lAuxMain.setAttribute("y2", auxMainEndY);
+      lAuxMain.setAttribute("class", "proj-line");
+      setStrokeDraw(lAuxMain, auxMainLen, pAuxMain);
+      gConstruction.appendChild(lAuxMain);
+    }
+
+    for (let i = 1; i <= 6; i++) {
+      if (pAuxMain >= i / 6) {
+        const divX = leftX + i * blockW;
+        const axX = leftX + (i / 6) * (auxMainEndX - leftX);
+        const axY = botY + (i / 6) * (auxMainEndY - botY);
+
+        const par = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        par.setAttribute("x1", axX); par.setAttribute("y1", axY);
+        par.setAttribute("x2", divX); par.setAttribute("y2", botY);
+        par.setAttribute("class", "proj-line");
+        gConstruction.appendChild(par);
+        gLabels.innerHTML += `<text x="${axX - 4}" y="${axY + 10}" class="pt-label" style="font-size:8px;">${i}'</text>`;
+
+        if (i < 6) {
+          const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          vLine.setAttribute("x1", divX); vLine.setAttribute("y1", botY);
+          vLine.setAttribute("x2", divX); vLine.setAttribute("y2", topY);
+          vLine.setAttribute("class", "axis-line");
+          vLine.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
+          gConstruction.appendChild(vLine);
+        }
       }
     }
 
@@ -295,35 +324,92 @@ function solveDiagonalScaleQ4(p) {
       labels.forEach((lbl, idx) => {
         gLabels.innerHTML += `<text x="${leftX + idx * blockW}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`;
       });
-      gLabels.innerHTML += `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8px;">km</text>`;
+      gLabels.innerHTML += `<text x="${leftX + totalW + 18}" y="${botY + 13}" class="pt-label" style="font-size:8.5px;">km</text>`;
     }
   }
 
-  // Phase 3: 10 Horizontal Rows (1 km) & 10 Diagonals (10 km) in Left Block (0.42 -> 0.72)
+  // Phase 3: Acute-Angle 10-Part Height & Sub-Division + 10 Diagonals (0.42 -> 0.72)
   if (p > 0.42) {
     const p3 = Math.min(1.0, (p - 0.42) / 0.30);
     hudTool = "📐 Diagonal Grid Construction (2H Pencil)";
-    hudText = "Step 3: Draw 10 horizontal rows (0..10 single km) and 10 slanted diagonals in the left 100 km block.";
+    hudText = "Step 3: Divide height & 1st block into 10 parts via acute-angle rays, then draw 10 diagonals.";
 
-    // 10 horizontal rows
-    for (let r = 1; r < 10; r++) {
-      if (p3 >= r / 20) {
-        const y = botY - r * rowH;
-        const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        hLine.setAttribute("x1", leftX); hLine.setAttribute("y1", y);
-        hLine.setAttribute("x2", leftX + totalW); hLine.setAttribute("y2", y);
-        hLine.setAttribute("class", "proj-line");
-        hLine.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
-        gConstruction.appendChild(hLine);
-        gLabels.innerHTML += `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+    // 1) Acute-angle ray for 10 vertical rows (1 km each) from top-left (leftX, topY) going up-left
+    const angVert = 3.70;
+    const auxVertLen = 140;
+    const auxVertEndX = leftX + auxVertLen * Math.cos(angVert);
+    const auxVertEndY = topY + auxVertLen * Math.sin(angVert);
+    const pAuxVert = Math.min(1.0, p3 / 0.45);
+
+    const lAuxVert = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    lAuxVert.setAttribute("x1", leftX); lAuxVert.setAttribute("y1", topY);
+    lAuxVert.setAttribute("x2", auxVertEndX); lAuxVert.setAttribute("y2", auxVertEndY);
+    lAuxVert.setAttribute("class", "proj-line");
+    setStrokeDraw(lAuxVert, auxVertLen, pAuxVert);
+    gConstruction.appendChild(lAuxVert);
+
+    for (let r = 1; r <= 10; r++) {
+      if (pAuxVert >= r / 10) {
+        const axX = leftX + (r / 10) * (auxVertEndX - leftX);
+        const axY = topY + (r / 10) * (auxVertEndY - topY);
+        const targetY = topY + r * rowH;
+
+        const parV = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        parV.setAttribute("x1", axX); parV.setAttribute("y1", axY);
+        parV.setAttribute("x2", leftX); parV.setAttribute("y2", targetY);
+        parV.setAttribute("class", "proj-line");
+        gConstruction.appendChild(parV);
+        gLabels.innerHTML += `<text x="${axX - 5}" y="${axY - 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+
+        if (r < 10) {
+          const y = botY - r * rowH;
+          const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          hLine.setAttribute("x1", leftX); hLine.setAttribute("y1", y);
+          hLine.setAttribute("x2", leftX + totalW); hLine.setAttribute("y2", y);
+          hLine.setAttribute("class", "proj-line");
+          hLine.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
+          gConstruction.appendChild(hLine);
+          gLabels.innerHTML += `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+        }
       }
     }
     gLabels.innerHTML += `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`;
 
-    // 10 slanted diagonals in left block (joining bottom k*10 to top (k+1)*10)
+    // 2) Acute-angle ray for 10 sub-divisions (10 km each) from (leftX, botY) going down-left
+    const angSub = 2.15;
+    const auxSubLen = 140;
+    const auxSubEndX = leftX + auxSubLen * Math.cos(angSub);
+    const auxSubEndY = botY + auxSubLen * Math.sin(angSub);
+    const pAuxSub = Math.min(1.0, Math.max(0, (p3 - 0.20) / 0.45));
+
+    if (pAuxSub > 0) {
+      const lAuxSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      lAuxSub.setAttribute("x1", leftX); lAuxSub.setAttribute("y1", botY);
+      lAuxSub.setAttribute("x2", auxSubEndX); lAuxSub.setAttribute("y2", auxSubEndY);
+      lAuxSub.setAttribute("class", "proj-line");
+      setStrokeDraw(lAuxSub, auxSubLen, pAuxSub);
+      gConstruction.appendChild(lAuxSub);
+    }
+
     const subW = blockW / 10;
+    for (let k = 1; k <= 10; k++) {
+      if (pAuxSub >= k / 10) {
+        const axX = leftX + (k / 10) * (auxSubEndX - leftX);
+        const axY = botY + (k / 10) * (auxSubEndY - botY);
+        const divSubX = leftX + k * subW;
+
+        const parS = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        parS.setAttribute("x1", axX); parS.setAttribute("y1", axY);
+        parS.setAttribute("x2", divSubX); parS.setAttribute("y2", botY);
+        parS.setAttribute("class", "proj-line");
+        gConstruction.appendChild(parS);
+        gLabels.innerHTML += `<text x="${axX - 6}" y="${axY + 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${k}</text>`;
+      }
+    }
+
+    // 3) 10 slanted diagonals in left block (joining bottom k*10 to top (k+1)*10)
     for (let k = 0; k < 10; k++) {
-      if (p3 >= 0.4 + (k / 10) * 0.6) {
+      if (p3 >= 0.45 + (k / 10) * 0.55) {
         const xBot = leftX + blockW - k * subW;       // 0, 10, 20... from 0 going left
         const xTop = leftX + blockW - (k + 1) * subW; // shifted 1 step left at top
         const diag = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -334,7 +420,7 @@ function solveDiagonalScaleQ4(p) {
         gProjectors.appendChild(diag);
       }
     }
-    if (p3 > 0.6) {
+    if (p3 > 0.65) {
       gLabels.innerHTML += `<text x="${leftX + blockW - 5 * subW}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:7.5px;">50</text>`;
     }
   }
@@ -438,9 +524,10 @@ function solveDiagonalScaleQ5(p) {
 
   // Phase 1: Area-to-Linear R.F. Calculation (0.00 -> 0.24)
   renderSheetCalculations(gCalc, p, [
-    { text: "Area: 8 sq cm = 1.28 ha = 12,800 sq m  =>  1 sq cm = 1600 sq m  =>  1 cm = 40 m" },
-    { text: "R.F. = 1 cm / 40 m = 1 / 4000" },
-    { text: "Max = 500 m  =>  Length of Scale = (1 / 4000) x 500 x 100 cm = 12.5 cm", highlight: true }
+    { text: "a) 1 ha = 10,000 sq m  =>  8 sq cm = 12,800 sq m  =>  1 sq cm = 12,800 / 8 = 1,600 sq m" },
+    { text: "b) Linear Scale: sqrt(1 sq cm) = sqrt(1,600 sq m)  =>  1 cm = 40 m" },
+    { text: "c) R.F. = 1 cm / 40 m = 1 / (40 x 100) = 1 / 4,000" },
+    { text: "d) Max = 500 m  =>  Length of Scale = (1 / 4,000) x 500 x 100 cm = 12.5 cm", highlight: true }
   ]);
   if (p > 0.0 && p < 0.24) {
     hudTool = "🧮 Area-to-Linear R.F. Calculation";
@@ -457,58 +544,145 @@ function solveDiagonalScaleQ5(p) {
 
   if (p > 0.24) {
     const p2 = Math.min(1.0, (p - 0.24) / 0.22);
-    hudTool = "📐 Mini-Drafter (5 Main Blocks)";
-    hudText = "Step 2: Draw 12.5 cm bar and divide into 5 equal parts (100 m each): 100, 0, 100, 200, 300, 400 m.";
+    hudTool = "📐 Mini-Drafter & Acute-Angle Division";
+    hudText = "Step 2: Draw 12.5 cm bar and divide into 5 equal parts (100 m each) using acute-angle line.";
 
     const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     bar.setAttribute("x", leftX); bar.setAttribute("y", topY);
     bar.setAttribute("width", totalW); bar.setAttribute("height", barH);
     bar.setAttribute("class", "ellipse-curve");
     bar.setAttribute("style", "stroke-width:1.5;");
-    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.4));
+    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.35));
     gCurve.appendChild(bar);
 
-    for (let i = 1; i < 5; i++) {
-      if (p2 >= 0.35 + (i / 5) * 0.65) {
-        const x = leftX + i * blockW;
-        const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        vLine.setAttribute("x1", x); vLine.setAttribute("y1", botY);
-        vLine.setAttribute("x2", x); vLine.setAttribute("y2", topY);
-        vLine.setAttribute("class", "axis-line");
-        vLine.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
-        gConstruction.appendChild(vLine);
+    // Acute-angle division ray (5 parts) from bottom-left (leftX, botY) going down-right
+    const angMain = 0.50;
+    const auxMainLen = 250;
+    const auxMainEndX = leftX + auxMainLen * Math.cos(angMain);
+    const auxMainEndY = botY + auxMainLen * Math.sin(angMain);
+    const pAuxMain = Math.min(1.0, Math.max(0, (p2 - 0.25) / 0.75));
+
+    if (pAuxMain > 0) {
+      const lAuxMain = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      lAuxMain.setAttribute("x1", leftX); lAuxMain.setAttribute("y1", botY);
+      lAuxMain.setAttribute("x2", auxMainEndX); lAuxMain.setAttribute("y2", auxMainEndY);
+      lAuxMain.setAttribute("class", "proj-line");
+      setStrokeDraw(lAuxMain, auxMainLen, pAuxMain);
+      gConstruction.appendChild(lAuxMain);
+    }
+
+    for (let i = 1; i <= 5; i++) {
+      if (pAuxMain >= i / 5) {
+        const divX = leftX + i * blockW;
+        const axX = leftX + (i / 5) * (auxMainEndX - leftX);
+        const axY = botY + (i / 5) * (auxMainEndY - botY);
+
+        const par = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        par.setAttribute("x1", axX); par.setAttribute("y1", axY);
+        par.setAttribute("x2", divX); par.setAttribute("y2", botY);
+        par.setAttribute("class", "proj-line");
+        gConstruction.appendChild(par);
+        gLabels.innerHTML += `<text x="${axX - 4}" y="${axY + 10}" class="pt-label" style="font-size:8px;">${i}'</text>`;
+
+        if (i < 5) {
+          const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          vLine.setAttribute("x1", divX); vLine.setAttribute("y1", botY);
+          vLine.setAttribute("x2", divX); vLine.setAttribute("y2", topY);
+          vLine.setAttribute("class", "axis-line");
+          vLine.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
+          gConstruction.appendChild(vLine);
+        }
       }
     }
     if (p2 > 0.5) {
       ["100", "0", "100", "200", "300", "400"].forEach((lbl, idx) => {
         gLabels.innerHTML += `<text x="${leftX + idx * blockW}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`;
       });
-      gLabels.innerHTML += `<text x="${leftX + totalW + 16}" y="${botY + 13}" class="pt-label" style="font-size:8px;">m</text>`;
+      gLabels.innerHTML += `<text x="${leftX + totalW + 16}" y="${botY + 13}" class="pt-label" style="font-size:8.5px;">m</text>`;
     }
   }
 
   if (p > 0.46) {
     const p3 = Math.min(1.0, (p - 0.46) / 0.28);
     hudTool = "📐 Diagonal Grid (10 m x 1 m)";
-    hudText = "Step 3: Draw 10 horizontal rows (1 m each) and 10 slanted diagonals in left 100 m block (10 m each).";
+    hudText = "Step 3: Divide height & 1st block into 10 parts via acute-angle rays, then draw 10 diagonals.";
 
-    for (let r = 1; r < 10; r++) {
-      if (p3 >= r / 20) {
-        const y = botY - r * rowH;
-        const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        hLine.setAttribute("x1", leftX); hLine.setAttribute("y1", y);
-        hLine.setAttribute("x2", leftX + totalW); hLine.setAttribute("y2", y);
-        hLine.setAttribute("class", "proj-line");
-        hLine.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
-        gConstruction.appendChild(hLine);
-        gLabels.innerHTML += `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+    // 1) Acute-angle ray for 10 vertical rows (1 m each) from top-left (leftX, topY) going up-left
+    const angVert = 3.70;
+    const auxVertLen = 140;
+    const auxVertEndX = leftX + auxVertLen * Math.cos(angVert);
+    const auxVertEndY = topY + auxVertLen * Math.sin(angVert);
+    const pAuxVert = Math.min(1.0, p3 / 0.45);
+
+    const lAuxVert = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    lAuxVert.setAttribute("x1", leftX); lAuxVert.setAttribute("y1", topY);
+    lAuxVert.setAttribute("x2", auxVertEndX); lAuxVert.setAttribute("y2", auxVertEndY);
+    lAuxVert.setAttribute("class", "proj-line");
+    setStrokeDraw(lAuxVert, auxVertLen, pAuxVert);
+    gConstruction.appendChild(lAuxVert);
+
+    for (let r = 1; r <= 10; r++) {
+      if (pAuxVert >= r / 10) {
+        const axX = leftX + (r / 10) * (auxVertEndX - leftX);
+        const axY = topY + (r / 10) * (auxVertEndY - topY);
+        const targetY = topY + r * rowH;
+
+        const parV = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        parV.setAttribute("x1", axX); parV.setAttribute("y1", axY);
+        parV.setAttribute("x2", leftX); parV.setAttribute("y2", targetY);
+        parV.setAttribute("class", "proj-line");
+        gConstruction.appendChild(parV);
+        gLabels.innerHTML += `<text x="${axX - 5}" y="${axY - 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+
+        if (r < 10) {
+          const y = botY - r * rowH;
+          const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          hLine.setAttribute("x1", leftX); hLine.setAttribute("y1", y);
+          hLine.setAttribute("x2", leftX + totalW); hLine.setAttribute("y2", y);
+          hLine.setAttribute("class", "proj-line");
+          hLine.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
+          gConstruction.appendChild(hLine);
+          gLabels.innerHTML += `<text x="${leftX - 8}" y="${y + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`;
+        }
       }
     }
     gLabels.innerHTML += `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`;
 
+    // 2) Acute-angle ray for 10 sub-divisions (10 m each) from (leftX, botY) going down-left
+    const angSub = 2.15;
+    const auxSubLen = 140;
+    const auxSubEndX = leftX + auxSubLen * Math.cos(angSub);
+    const auxSubEndY = botY + auxSubLen * Math.sin(angSub);
+    const pAuxSub = Math.min(1.0, Math.max(0, (p3 - 0.20) / 0.45));
+
+    if (pAuxSub > 0) {
+      const lAuxSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      lAuxSub.setAttribute("x1", leftX); lAuxSub.setAttribute("y1", botY);
+      lAuxSub.setAttribute("x2", auxSubEndX); lAuxSub.setAttribute("y2", auxSubEndY);
+      lAuxSub.setAttribute("class", "proj-line");
+      setStrokeDraw(lAuxSub, auxSubLen, pAuxSub);
+      gConstruction.appendChild(lAuxSub);
+    }
+
     const subW = blockW / 10;
+    for (let k = 1; k <= 10; k++) {
+      if (pAuxSub >= k / 10) {
+        const axX = leftX + (k / 10) * (auxSubEndX - leftX);
+        const axY = botY + (k / 10) * (auxSubEndY - botY);
+        const divSubX = leftX + k * subW;
+
+        const parS = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        parS.setAttribute("x1", axX); parS.setAttribute("y1", axY);
+        parS.setAttribute("x2", divSubX); parS.setAttribute("y2", botY);
+        parS.setAttribute("class", "proj-line");
+        gConstruction.appendChild(parS);
+        gLabels.innerHTML += `<text x="${axX - 6}" y="${axY + 4}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${k}</text>`;
+      }
+    }
+
+    // 3) 10 slanted diagonals in left block (10 m each)
     for (let k = 0; k < 10; k++) {
-      if (p3 >= 0.4 + (k / 10) * 0.6) {
+      if (p3 >= 0.45 + (k / 10) * 0.55) {
         const xBot = leftX + blockW - k * subW;
         const xTop = leftX + blockW - (k + 1) * subW;
         const diag = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -518,6 +692,9 @@ function solveDiagonalScaleQ5(p) {
         diag.setAttribute("style", "stroke:#475569; stroke-width:0.75;");
         gProjectors.appendChild(diag);
       }
+    }
+    if (p3 > 0.65) {
+      gLabels.innerHTML += `<text x="${leftX + blockW - 5 * subW}" y="${botY + 13}" class="pt-label" text-anchor="middle" style="font-size:7.5px;">50</text>`;
     }
   }
 
