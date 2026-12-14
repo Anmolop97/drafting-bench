@@ -29,6 +29,8 @@ function renderCurrentMethod(p) {
     solveDiagonalScaleQ4(p);
   } else if (currentMethod === "sheet1_diag_q5") {
     solveDiagonalScaleQ5(p);
+  } else if (currentMethod === "sheet1_dynamic") {
+    solveDynamicScale(p);
   } else if (currentMethod === "ellipse_concentric") {
     solveEllipseConcentric(p);
   } else if (currentMethod === "ellipse_oblong") {
@@ -101,6 +103,10 @@ function renderInputsArea() {
   } else if (currentMethod === "sheet1_diag_q5") {
     if (tbTitle) tbTitle.textContent = "DIAGONAL SCALE (LAND 1.28 HA = 8 SQ CM)";
     dynamicInputsArea.innerHTML = `<div class="phase-card" style="margin-top:8px;"><div class="phase-text">R.F. = 1/4000 | Length = 12.5 cm | Target = 438 m</div></div>`;
+  } else if (currentMethod === "sheet1_dynamic" && state.dynScale) {
+    const ds = state.dynScale;
+    if (tbTitle) tbTitle.textContent = `${ds.type === "diagonal" ? "DIAGONAL" : "PLAIN"} SCALE (R.F. 1:${ds.rfDenom.toLocaleString()})`;
+    dynamicInputsArea.innerHTML = `<div class="phase-card" style="margin-top:8px;"><div class="phase-text">R.F. = 1/${ds.rfDenom.toLocaleString()} | Length = ${ds.lengthCm.toFixed(1)} cm | ${ds.mainDivs} × ${ds.mainStep} ${ds.mainUnit}</div></div>`;
   } else if (currentMethod === "ellipse_concentric") {
     if (tbTitle) tbTitle.textContent = "ELLIPSE (CONCENTRIC CIRCLE METHOD)";
     dynamicInputsArea.innerHTML = `

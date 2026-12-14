@@ -31,7 +31,30 @@
             <span style="font-size:9px; color:#f59e0b; text-transform:none; font-family:'JetBrains Mono',monospace;">Instant Offline NLP</span>
           </div>
 
-          <textarea id="user-problem-input" class="problem-textarea" placeholder="Type or paste any engineering drawing question here...">1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.</textarea>
+          <div class="ocr-upload-bar" id="ocr-dropzone">
+            <input type="file" id="question-image-input" accept="image/*" hidden>
+            <input type="file" id="question-camera-input" accept="image/*" capture="environment" hidden>
+            <button type="button" class="btn-ocr-upload" id="btn-camera-question" title="Take a photo with phone camera">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Camera
+            </button>
+            <button type="button" class="btn-ocr-upload" id="btn-upload-question" title="Choose a question photo from gallery or files">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Gallery / File
+            </button>
+            <span class="ocr-hint">or Ctrl+V</span>
+          </div>
+
+          <div id="ocr-preview-wrap" class="ocr-preview-wrap" style="display:none;">
+            <img id="ocr-preview-img" class="ocr-preview-thumb" alt="Question preview">
+            <div class="ocr-preview-meta">
+              <div id="ocr-status-text" class="ocr-status-text">Reading image...</div>
+              <div class="ocr-progress-track"><div id="ocr-progress-bar" class="ocr-progress-bar"></div></div>
+            </div>
+            <button type="button" id="btn-clear-ocr" class="btn-clear-ocr" title="Clear image">×</button>
+          </div>
+
+          <textarea id="user-problem-input" class="problem-textarea" placeholder="Type, paste, or upload a photo of any engineering drawing question...">1. Draw an ellipse with major axis 130 mm and minor axis 80 mm using concentric circles method.</textarea>
 
           <div style="font-size:9.5px; font-weight:700; color:#64748b; margin-top:8px; text-transform:uppercase; letter-spacing:0.5px;">⚡ Quick Suggestions:</div>
           <div class="sample-pills-wrap">
@@ -106,6 +129,7 @@
                 <option value="sheet1_plain_q2">S1-Q2: Plain Scale (12 km, show 8.3 km)</option>
                 <option value="sheet1_diag_q4">S1-Q4: Diagonal Scale (Delhi-Agra 600 km)</option>
                 <option value="sheet1_diag_q5">S1-Q5: Diagonal Scale (Land 1.28 ha, 438 m)</option>
+                <option value="sheet1_dynamic">S1-Custom: Auto-Solved Scale</option>
               </optgroup>
               <optgroup label="Sheet 2: Engineering Curves">
                 <option value="ellipse_concentric">Ellipse: Concentric Circles Method</option>
@@ -262,6 +286,7 @@
   </div>
 
   <!-- MODULAR JAVASCRIPT ARCHITECTURE -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <script src="js/state.js"></script>
   <script src="js/nlp-parser.js"></script>
   <script src="js/solvers/ellipse-concentric.js"></script>
@@ -272,6 +297,7 @@
   <script src="js/solvers/conic-focus-directrix.js"></script>
   <script src="js/solvers/sheet1-scales.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/ocr.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

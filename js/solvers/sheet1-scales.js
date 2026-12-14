@@ -936,3 +936,256 @@ function solvePlainScaleQ2(p) {
 
   updateVideoHUD(p, "Plain Scale (Q2)", hudTool, hudText);
 }
+
+// --------------------------------------------------------------------------
+// SHEET 1 - DYNAMIC AUTO-SOLVED PLAIN / DIAGONAL SCALE (ANY EXAM QUESTION)
+// --------------------------------------------------------------------------
+function solveDynamicScale(p) {
+  const ds = state.dynScale;
+  if (!ds) {
+    solvePlainScaleQ1(p);
+    return;
+  }
+
+  const gCalc = document.getElementById("g-calculations");
+  const gConstruction = document.getElementById("g-construction");
+  const gProjectors = document.getElementById("g-projectors");
+  const gCurve = document.getElementById("g-curve");
+  const gLabels = document.getElementById("g-labels");
+  const gDimensions = document.getElementById("g-dimensions");
+  const ledgerBody = document.getElementById("ledger-body");
+
+  const isDiag = ds.type === "diagonal";
+  const mainDivs = Math.max(2, Math.min(12, ds.mainDivs || 6));
+  const mainStep = ds.mainStep || 1;
+  const maxTotal = mainDivs * mainStep;
+
+  if (ledgerBody) {
+    const readingsStr = (ds.readings && ds.readings.length)
+      ? ds.readings.map(r => r.label).join(", ")
+      : "—";
+    ledgerBody.innerHTML = `
+      <tr><td>Scale Type</td><td>${isDiag ? "Diagonal Scale (3 units)" : "Plain Scale (2 units)"}</td><td>${ds.mainUnit} / ${ds.subUnit}</td></tr>
+      <tr><td>R.F.</td><td>${ds.rfFormula}</td><td>1 / ${ds.rfDenom.toLocaleString()}</td></tr>
+      <tr><td>Length of Scale</td><td>R.F. x ${maxTotal} ${ds.mainUnit}</td><td>${ds.lengthCm.toFixed(2)} cm</td></tr>
+      <tr><td>Main Divisions</td><td>${mainDivs} equal parts (${mainStep} ${ds.mainUnit} each)</td><td>${(ds.lengthCm / mainDivs).toFixed(2)} cm / div</td></tr>
+      <tr><td>Sub-Divisions</td><td>Left block into 10 parts${isDiag ? " x 10 rows" : ""}</td><td>${(mainStep / 10).toFixed(mainStep < 10 ? 1 : 0)} ${ds.mainUnit} / sub</td></tr>
+      <tr><td>Target Reading(s)</td><td>Marked on scale</td><td>${readingsStr}</td></tr>
+    `;
+  }
+
+  let hudTool = "🧮 R.F. & Scale Length Calculation";
+  let hudText = "Step 1: Compute R.F. and Length of Scale.";
+
+  renderSheetCalculations(gCalc, p, [
+    { text: `a) R.F. = ${ds.rfFormula}` },
+    { text: `b) Length of Scale = ${ds.lengthFormula}`, highlight: true },
+    { text: `c) Divide ${ds.lengthCm.toFixed(1)} cm into ${mainDivs} parts (${mainStep} ${ds.mainUnit} each); subdivide 1st part into 10${isDiag ? " (diag. 10 rows)" : ""}.` }
+  ]);
+
+  const totalW = Math.min(480, Math.max(340, ds.lengthCm * 30));
+  const blockW = totalW / mainDivs;
+  const barH = isDiag ? 140 : 38;
+  const leftX = -totalW / 2;
+  const botY = isDiag ? 95 : 40;
+  const topY = botY - barH;
+
+  // Phase 2: Main Bar + Acute-Angle Division (0.24 -> 0.50)
+  if (p > 0.24) {
+    const p2 = Math.min(1.0, (p - 0.24) / 0.26);
+    hudTool = "📐 Mini-Drafter & Acute-Angle Division";
+    hudText = `Step 2: Draw ${ds.lengthCm.toFixed(1)} cm bar and divide into ${mainDivs} equal parts (${mainStep} ${ds.mainUnit} each).`;
+
+    const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    bar.setAttribute("x", leftX); bar.setAttribute("y", topY);
+    bar.setAttribute("width", totalW); bar.setAttribute("height", barH);
+    bar.setAttribute("class", "ellipse-curve");
+    bar.setAttribute("style", "stroke-width:1.6;");
+    setStrokeDraw(bar, 2 * (totalW + barH), Math.min(1.0, p2 / 0.45));
+    gCurve.appendChild(bar);
+
+    const ang = 0.56;
+    const auxLen = totalW * 0.85;
+    const auxEndX = leftX + auxLen * Math.cos(ang);
+    const auxEndY = botY + auxLen * Math.sin(ang);
+    const pAux = Math.min(1.0, Math.max(0, (p2 - 0.3) / 0.7));
+
+    const lAux = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    lAux.setAttribute("x1", leftX); lAux.setAttribute("y1", botY);
+    lAux.setAttribute("x2", auxEndX); lAux.setAttribute("y2", auxEndY);
+    lAux.setAttribute("class", "proj-line");
+    setStrokeDraw(lAux, auxLen, pAux);
+    gConstruction.appendChild(lAux);
+
+    for (let i = 1; i <= mainDivs; i++) {
+      if (pAux >= i / mainDivs) {
+        const divX = leftX + i * blockW;
+        const axX = leftX + (i / mainDivs) * (auxEndX - leftX);
+        const axY = botY + (i / mainDivs) * (auxEndY - botY);
+
+        const par = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        par.setAttribute("x1", axX); par.setAttribute("y1", axY);
+        par.setAttribute("x2", divX); par.setAttribute("y2", botY);
+        par.setAttribute("class", "proj-line");
+        gConstruction.appendChild(par);
+
+        if (i < mainDivs) {
+          const vDiv = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          vDiv.setAttribute("x1", divX); vDiv.setAttribute("y1", botY);
+          vDiv.setAttribute("x2", divX); vDiv.setAttribute("y2", topY);
+          vDiv.setAttribute("class", "axis-line");
+          vDiv.setAttribute("style", "stroke-dasharray:none; stroke-width:0.9;");
+          gConstruction.appendChild(vDiv);
+        }
+
+        const lbl = ((i - 1) * mainStep).toString();
+        gLabels.insertAdjacentHTML("beforeend", `<text x="${divX}" y="${botY + 13}" class="pt-label" text-anchor="middle">${lbl}</text>`);
+      }
+    }
+    if (pAux > 0.2) {
+      const leftTopLbl = isDiag ? mainStep.toString() : "10";
+      gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX}" y="${botY + 13}" class="pt-label" text-anchor="middle">${leftTopLbl}</text>`);
+      gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX - 24}" y="${botY + 13}" class="pt-label" style="font-size:8px;">${ds.subUnit}</text>`);
+      gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX + totalW + 16}" y="${botY + 13}" class="pt-label" style="font-size:8px;">${ds.mainUnit}</text>`);
+    }
+  }
+
+  // Phase 3: Sub-divide Left Block (0.50 -> 0.76)
+  if (p > 0.50) {
+    const p3 = Math.min(1.0, (p - 0.50) / 0.26);
+    const subW = blockW / 10;
+
+    if (isDiag) {
+      hudTool = "📐 Horizontal Rows & 10 Diagonals";
+      hudText = "Step 3: Draw 10 horizontal rows, divide 1st block into 10 parts, and join diagonals.";
+      const rowH = barH / 10;
+
+      for (let r = 1; r <= 9; r++) {
+        if (p3 >= (r / 10) * 0.45) {
+          const ry = botY - r * rowH;
+          const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          hLine.setAttribute("x1", leftX); hLine.setAttribute("y1", ry);
+          hLine.setAttribute("x2", leftX + totalW); hLine.setAttribute("y2", ry);
+          hLine.setAttribute("class", "axis-line");
+          hLine.setAttribute("style", "stroke-dasharray:none; stroke-width:0.65; stroke:#94a3b8;");
+          gConstruction.appendChild(hLine);
+          gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX - 8}" y="${ry + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">${r}</text>`);
+        }
+      }
+      gLabels.insertAdjacentHTML("beforeend", `<text x="${leftX - 8}" y="${topY + 3}" class="pt-label" text-anchor="end" style="font-size:7.5px;">10</text>`);
+
+      for (let k = 0; k < 10; k++) {
+        if (p3 >= 0.45 + (k / 10) * 0.55) {
+          const xBot = leftX + blockW - k * subW;
+          const xTop = leftX + blockW - (k + 1) * subW;
+          const diag = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          diag.setAttribute("x1", xBot); diag.setAttribute("y1", botY);
+          diag.setAttribute("x2", xTop); diag.setAttribute("y2", topY);
+          diag.setAttribute("class", "proj-line");
+          diag.setAttribute("style", "stroke:#475569; stroke-width:0.75;");
+          gProjectors.appendChild(diag);
+        }
+      }
+    } else {
+      hudTool = "📐 Set-Square (10 Sub-Divisions)";
+      hudText = `Step 3: Sub-divide the left block into 10 equal parts (${ds.subUnit}).`;
+      const subAuxX = leftX + 20;
+      const subAuxY = botY + 130;
+      const lSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      lSub.setAttribute("x1", leftX); lSub.setAttribute("y1", botY);
+      lSub.setAttribute("x2", subAuxX); lSub.setAttribute("y2", subAuxY);
+      lSub.setAttribute("class", "proj-line");
+      setStrokeDraw(lSub, Math.hypot(20, 130), Math.min(1.0, p3 / 0.3));
+      gProjectors.appendChild(lSub);
+
+      for (let s = 1; s <= 10; s++) {
+        if (p3 >= s / 10) {
+          const sx = leftX + blockW * (1 - s / 10);
+          const axX = leftX + ((10 - s) / 10) * 20;
+          const axY = botY + ((10 - s) / 10) * 130;
+          if (s < 10) {
+            const vSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            vSub.setAttribute("x1", sx); vSub.setAttribute("y1", botY);
+            vSub.setAttribute("x2", sx); vSub.setAttribute("y2", topY);
+            vSub.setAttribute("class", "proj-line");
+            vSub.setAttribute("style", "stroke:#475569; stroke-width:0.7;");
+            gProjectors.appendChild(vSub);
+          }
+          const pSub = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          pSub.setAttribute("x1", axX); pSub.setAttribute("y1", axY);
+          pSub.setAttribute("x2", sx); pSub.setAttribute("y2", botY);
+          pSub.setAttribute("class", "proj-line");
+          pSub.setAttribute("style", "stroke:#94a3b8; stroke-width:0.65;");
+          gProjectors.appendChild(pSub);
+        }
+      }
+    }
+  }
+
+  // Phase 4: Mark Target Readings (0.76 -> 1.00)
+  if (p > 0.76 && ds.readings && ds.readings.length > 0) {
+    const p4 = Math.min(1.0, (p - 0.76) / 0.24);
+    hudTool = "🎯 Marking Target Reading(s)";
+    hudText = `Complete! Marked ${ds.readings.map(r => r.label).join(", ")} on the scale.`;
+
+    const subW = blockW / 10;
+    const rowH = barH / 10;
+    ds.readings.forEach((rd, idx) => {
+      const rightBlocks = Math.min(mainDivs - 1, Math.max(0, Math.floor(rd.value / mainStep)));
+      const rem = Math.max(0, rd.value - rightBlocks * mainStep);
+      const xRightMark = leftX + (1 + rightBlocks) * blockW;
+
+      let xLeftMark, yLeftMark;
+      if (isDiag) {
+        const sub100 = Math.round((rem / mainStep) * 100);
+        const tens = Math.floor(sub100 / 10);
+        const ones = sub100 % 10;
+        xLeftMark = leftX + blockW - (tens + ones / 10) * subW;
+        yLeftMark = botY - ones * rowH;
+
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", xLeftMark); dot.setAttribute("cy", yLeftMark); dot.setAttribute("r", 3.5);
+        dot.setAttribute("fill", "none"); dot.setAttribute("stroke", "#dc2626"); dot.setAttribute("stroke-width", "1.3");
+        gDimensions.appendChild(dot);
+
+        const cDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        cDot.setAttribute("cx", xLeftMark); cDot.setAttribute("cy", yLeftMark); cDot.setAttribute("r", 1.5);
+        cDot.setAttribute("style", "fill:#dc2626 !important;");
+        gDimensions.appendChild(cDot);
+      } else {
+        xLeftMark = leftX + blockW * (1 - rem / mainStep);
+        yLeftMark = topY;
+      }
+
+      const dimY = topY - 26 - idx * 24;
+      [[xLeftMark, yLeftMark], [xRightMark, topY]].forEach(([ex, ey]) => {
+        const ext = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        ext.setAttribute("x1", ex); ext.setAttribute("y1", ey);
+        ext.setAttribute("x2", ex); ext.setAttribute("y2", dimY - 4);
+        ext.setAttribute("class", "ext-line");
+        gDimensions.appendChild(ext);
+      });
+
+      const dLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      dLine.setAttribute("x1", xLeftMark); dLine.setAttribute("y1", dimY);
+      dLine.setAttribute("x2", xRightMark); dLine.setAttribute("y2", dimY);
+      dLine.setAttribute("class", "dim-line");
+      dLine.setAttribute("marker-start", "url(#arrow-dim-start)");
+      dLine.setAttribute("marker-end", "url(#arrow-dim-end)");
+      setStrokeDraw(dLine, Math.max(1, xRightMark - xLeftMark), p4);
+      gDimensions.appendChild(dLine);
+
+      if (p4 > 0.35) {
+        const bw = Math.max(54, rd.label.length * 7 + 14);
+        gDimensions.insertAdjacentHTML("beforeend", `
+          <g transform="translate(${(xLeftMark + xRightMark) / 2}, ${dimY})">
+            <rect x="${-bw / 2}" y="-8" width="${bw}" height="16" class="meas-badge-bg" stroke="#dc2626"/>
+            <text x="0" y="0" class="meas-badge-text" fill="#b91c1c">${rd.label}</text>
+          </g>
+        `);
+      }
+    });
+  }
+
+  updateVideoHUD(p, isDiag ? "Diagonal Scale (Auto)" : "Plain Scale (Auto)", hudTool, hudText);
+}

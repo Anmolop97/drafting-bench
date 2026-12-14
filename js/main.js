@@ -287,6 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Initial Load
+  if (typeof initQuestionOcr === "function") initQuestionOcr();
   fitSheetToViewport();
   parseProblemText(userProblemInput.value, false);
 });

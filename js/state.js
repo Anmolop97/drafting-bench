@@ -42,7 +42,10 @@ const state = {
   // Method 6: Focus-Directrix Conic
   distCF: 50,
   eccNumerator: 2,
-  eccDenominator: 3
+  eccDenominator: 3,
+
+  // Dynamic Sheet 1 Scale (parsed from custom/uploaded problems)
+  dynScale: null
 };
 
 // Deterministic Mathematical Spring Pop for SVG Measurement Badges

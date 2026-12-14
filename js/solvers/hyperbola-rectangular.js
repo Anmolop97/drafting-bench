@@ -97,7 +97,9 @@ function solveHyperbolaRectangular(p) {
       const popP0 = getPopStyle(p, 0.20);
       gLabels.innerHTML += `
         <g style="${popP0}">
-          <text x="${p0_x + 10}" y="${p0_y - 8}" class="pt-label" font-weight="bold" fill="#dc2626">P0 (${x0}, ${y0})</text>
+          <text x="${p0_x + 8}" y="${p0_y - 8}" class="pt-label" font-weight="bold" fill="#dc2626">P0 (${x0}, ${y0})</text>
+          <text x="${p0_x}" y="${oy + 14}" class="pt-label" font-weight="bold" text-anchor="middle" fill="#dc2626">A</text>
+          <text x="${ox - 12}" y="${p0_y + 4}" class="pt-label" font-weight="bold" text-anchor="end" fill="#dc2626">B</text>
         </g>
       `;
 
@@ -118,57 +120,103 @@ function solveHyperbolaRectangular(p) {
     }
   }
 
-  // Phase 3: Slow Point-by-Point Ray Intersections (0.28 -> 0.72)
-  const testX = [22, 28, 36, 68, 90, 120, 155];
+  // Phase 3: Textbook Ray-Intersection Construction (0.28 -> 0.72)
+  // Right of P0 (1'-4' on B-P0, rays cross P0-A at 1-4); Above P0 (5'-7' on P0-A ext., rays cross B-P0 at 5-7)
+  const pts = [
+    { xi: 155, mode: "right", num: 1 },
+    { xi: 120, mode: "right", num: 2 },
+    { xi: 90,  mode: "right", num: 3 },
+    { xi: 68,  mode: "right", num: 4 },
+    { xi: 36,  mode: "up",    num: 5 },
+    { xi: 28,  mode: "up",    num: 6 },
+    { xi: 22,  mode: "up",    num: 7 }
+  ];
   if (p > 0.28) {
     const phaseStart = 0.28;
     const phaseSpan = 0.44;
-    const perSpan = phaseSpan / testX.length;
+    const perSpan = phaseSpan / pts.length;
 
-    for (let idx = 0; idx < testX.length; idx++) {
+    for (let idx = 0; idx < pts.length; idx++) {
       const ptStart = phaseStart + idx * perSpan;
       if (p <= ptStart) break;
 
       const sp = Math.min(1.0, (p - ptStart) / perSpan);
-      const xi = testX[idx];
+      const { xi, mode, num } = pts[idx];
       const yi = c / xi;
       const kx = ox + xi * s;
       const ky = oy - yi * s;
       const isCurrent = sp < 1.0 && p < 0.72;
 
+      // Ray endpoint k' and datum-crossing point k
+      const kPrimeX = mode === "right" ? kx : p0_x;
+      const kPrimeY = mode === "right" ? p0_y : ky;
+      const kCrossX = mode === "right" ? p0_x : kx;
+      const kCrossY = mode === "right" ? ky : p0_y;
+
       if (isCurrent) {
-        hudTool = "📐 Straightedge & Drafter (Pointing)";
-        hudText = `Step 3.${idx + 1}: Ray from O through x=${xi} mm on horizontal datum -> vertical projector gives P${idx + 1} (y=${yi.toFixed(1)} mm).`;
+        hudTool = "📐 Straightedge & Drafter (Ray Intersection)";
+        hudText = mode === "right"
+          ? `Step 3.${num}: Ray O->${num}' crosses P0-A at ${num}; horizontal from ${num} & vertical from ${num}' meet on curve.`
+          : `Step 3.${num}: Ray O->${num}' crosses B-P0 at ${num}; horizontal from ${num}' & vertical from ${num} meet on curve.`;
       }
 
-      // 1) Ray from O to horizontal datum at kx (sp: 0.00 -> 0.45)
-      const pRay = Math.min(1.0, sp / 0.45);
+      // 1) Ray from O to k' (sp: 0.00 -> 0.40)
+      const pRay = Math.min(1.0, sp / 0.40);
       const ray = document.createElementNS("http://www.w3.org/2000/svg", "line");
       ray.setAttribute("x1", ox); ray.setAttribute("y1", oy);
-      ray.setAttribute("x2", kx); ray.setAttribute("y2", p0_y);
+      ray.setAttribute("x2", kPrimeX); ray.setAttribute("y2", kPrimeY);
       ray.setAttribute("class", "proj-line");
-      if (isCurrent && sp < 0.5) ray.setAttribute("style", "stroke:#2563eb; stroke-width:1.15;");
-      setStrokeDraw(ray, Math.hypot(kx - ox, p0_y - oy), pRay);
+      if (isCurrent && sp < 0.45) ray.setAttribute("style", "stroke:#2563eb; stroke-width:1.15;");
+      setStrokeDraw(ray, Math.hypot(kPrimeX - ox, kPrimeY - oy), pRay);
       gConstruction.appendChild(ray);
 
-      // 2) Vertical projector from (kx, p0_y) to (kx, ky) (sp: 0.45 -> 0.85)
-      if (sp > 0.45) {
-        const pV = Math.min(1.0, (sp - 0.45) / 0.40);
-        const vProj = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        vProj.setAttribute("x1", kx); vProj.setAttribute("y1", p0_y);
-        vProj.setAttribute("x2", kx); vProj.setAttribute("y2", ky);
-        vProj.setAttribute("class", "proj-line");
-        if (isCurrent && sp < 0.88) vProj.setAttribute("style", "stroke:#2563eb; stroke-width:1.15;");
-        setStrokeDraw(vProj, Math.abs(ky - p0_y), pV);
-        gProjectors.appendChild(vProj);
+      // Intersection dot k on datum line + labels k and k'
+      if (sp > 0.35) {
+        const crossDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        crossDot.setAttribute("cx", kCrossX); crossDot.setAttribute("cy", kCrossY);
+        crossDot.setAttribute("r", 2.0);
+        crossDot.setAttribute("style", "fill:#2563eb !important;");
+        gProjectors.appendChild(crossDot);
+
+        if (mode === "right") {
+          gLabels.innerHTML += `
+            <text x="${kPrimeX}" y="${kPrimeY - 5}" class="pt-label" text-anchor="middle" style="font-size:8px; fill:#dc2626;">${num}'</text>
+            <text x="${kCrossX - 7}" y="${kCrossY + 3}" class="pt-label" text-anchor="end" style="font-size:8px; fill:#2563eb;">${num}</text>
+          `;
+        } else {
+          gLabels.innerHTML += `
+            <text x="${kPrimeX + 6}" y="${kPrimeY + 3}" class="pt-label" style="font-size:8px; fill:#dc2626;">${num}'</text>
+            <text x="${kCrossX}" y="${kCrossY + 11}" class="pt-label" text-anchor="middle" style="font-size:8px; fill:#2563eb;">${num}</text>
+          `;
+        }
+      }
+
+      // 2) Orthogonal projectors from k' and k meeting at (kx, ky) (sp: 0.40 -> 0.85)
+      if (sp > 0.40) {
+        const pProj = Math.min(1.0, (sp - 0.40) / 0.45);
+        const p1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        p1.setAttribute("x1", kPrimeX); p1.setAttribute("y1", kPrimeY);
+        p1.setAttribute("x2", kx); p1.setAttribute("y2", ky);
+        p1.setAttribute("class", "proj-line");
+        if (isCurrent && sp < 0.88) p1.setAttribute("style", "stroke:#2563eb; stroke-width:1.0;");
+        setStrokeDraw(p1, Math.hypot(kx - kPrimeX, ky - kPrimeY), pProj);
+        gProjectors.appendChild(p1);
+
+        const p2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        p2.setAttribute("x1", kCrossX); p2.setAttribute("y1", kCrossY);
+        p2.setAttribute("x2", kx); p2.setAttribute("y2", ky);
+        p2.setAttribute("class", "proj-line");
+        if (isCurrent && sp < 0.88) p2.setAttribute("style", "stroke:#2563eb; stroke-width:1.0;");
+        setStrokeDraw(p2, Math.hypot(kx - kCrossX, ky - kCrossY), pProj);
+        gProjectors.appendChild(p2);
       }
 
       if (sp > 0.80) {
         const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         dot.setAttribute("cx", kx); dot.setAttribute("cy", ky);
-        dot.setAttribute("r", isCurrent ? 3.3 : 2.2);
+        dot.setAttribute("r", isCurrent ? 3.3 : 2.3);
         dot.setAttribute("class", "locus-dot");
-        if (isCurrent) dot.setAttribute("style", "fill:#dc2626 !important;");
+        dot.setAttribute("style", "fill:#dc2626 !important;");
         gProjectors.appendChild(dot);
       }
     }

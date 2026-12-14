@@ -30,22 +30,34 @@ function parseProblemText(text, autoPlay = false) {
   let methodName = 'Concentric Circles Method';
 
   // Method Classification (Sheet 1 Scales + Sheet 2 Curves)
-  if (lower.includes('hectare') || lower.includes('1.28') || lower.includes('sq cm') || lower.includes('438')) {
+  if ((lower.includes('hectare') || lower.includes('1.28')) && lower.includes('8') && lower.includes('438')) {
     method = 'sheet1_diag_q5';
     curveName = 'Diagonal Scale (Area)';
     methodName = 'Land 1.28 ha = 8 sq cm';
-  } else if (lower.includes('delhi') || lower.includes('agra') || lower.includes('diagonal scale') || lower.includes('600 km')) {
+  } else if (lower.includes('delhi') && lower.includes('agra') && lower.includes('600')) {
     method = 'sheet1_diag_q4';
     curveName = 'Diagonal Scale';
     methodName = 'Delhi-Agra 600 km (Single km)';
-  } else if (lower.includes('hectometer') || lower.includes('36 km') || lower.includes('45 cm') || lower.includes('8.3 km')) {
+  } else if (lower.includes('36 km') && lower.includes('45 cm') && lower.includes('8.3')) {
     method = 'sheet1_plain_q2';
     curveName = 'Plain Scale';
     methodName = '45 cm = 36 km (Max 12 km)';
-  } else if (lower.includes('decimeter') || lower.includes('plain scale') || (lower.includes('1 cm = 1 m') && lower.includes('6 m'))) {
+  } else if (lower.includes('1 cm = 1 m') && lower.includes('6 m') && lower.includes('4 m')) {
     method = 'sheet1_plain_q1';
     curveName = 'Plain Scale';
     methodName = '1 cm = 1 m (Max 6 m)';
+  } else if (lower.includes('scale') || lower.includes('r.f') || lower.includes('rf ') || lower.includes('hectare') || lower.includes('decimeter') || lower.includes('hectometer') || /\b1\s*[:/]\s*\d{2,}/.test(lower)) {
+    const dyn = parseDynamicSheet1Scale(cleaned);
+    if (dyn) {
+      state.dynScale = dyn;
+      method = 'sheet1_dynamic';
+      curveName = dyn.type === 'diagonal' ? 'Diagonal Scale (Auto)' : 'Plain Scale (Auto)';
+      methodName = `R.F. 1/${dyn.rfDenom.toLocaleString()} | Length ${dyn.lengthCm.toFixed(1)} cm`;
+    } else {
+      method = lower.includes('diagonal') ? 'sheet1_diag_q4' : 'sheet1_plain_q1';
+      curveName = 'Scale';
+      methodName = 'Standard Scale Preset';
+    }
   } else if (lower.includes('ball') || lower.includes('projectile') || lower.includes('path of the ball') || (lower.includes('parabola') && lower.includes('rectangle'))) {
     method = 'parabola_rectangle';
     curveName = 'Parabola (Projectile Motion)';
@@ -168,9 +180,23 @@ function parseProblemText(text, autoPlay = false) {
   currentMethod = method;
   if (activeMethodSelect) activeMethodSelect.value = currentMethod;
 
+  // Keep Sheet 1 / Sheet 2 header badge synced with detected problem
+  const isSheet1Method = method.startsWith("sheet1_");
+  document.querySelectorAll(".sheet-tab").forEach(t => {
+    t.classList.toggle("active-sheet", t.dataset.sheet === (isSheet1Method ? "1" : "2"));
+  });
+  const tbSheetVal = document.getElementById("tb-sheet-val");
+  if (tbSheetVal) {
+    tbSheetVal.textContent = isSheet1Method ? "SHEET 1 (SCALES)" : "SHEET 2 (ENG. CURVES)";
+  }
+
   // Set Scale
   if (tbScaleVal) {
-    if (method === 'sheet1_plain_q1') {
+    if (method === 'sheet1_dynamic' && state.dynScale) {
+      state.scale = 1.0;
+      tbScaleVal.textContent = `1:${state.dynScale.rfDenom}`;
+      summaryParams = `R.F. = 1/${state.dynScale.rfDenom.toLocaleString()} | Length = ${state.dynScale.lengthCm.toFixed(1)} cm`;
+    } else if (method === 'sheet1_plain_q1') {
       state.scale = 1.0;
       tbScaleVal.textContent = "1:100";
       summaryParams = "R.F. = 1/100 | Length = 6 cm | 4 m 6 dm";
@@ -259,4 +285,163 @@ function parseProblemText(text, autoPlay = false) {
       startVideoPlayback();
     }, 80);
   }
+}
+
+// Generic Sheet 1 Scale Parser: computes R.F., Length of Scale, divisions & readings
+function parseDynamicSheet1Scale(cleaned) {
+  const lower = cleaned.toLowerCase();
+  const isDiag = lower.includes("diagonal") || lower.includes("single meter") || lower.includes("single km");
+
+  const unitToCm = {
+    mm: 0.1,
+    cm: 1,
+    dm: 10, decimeter: 10, decimeters: 10,
+    m: 100, meter: 100, meters: 100, metre: 100, metres: 100,
+    hm: 10000, hectometer: 10000, hectometers: 10000,
+    km: 100000, kilometer: 100000, kilometers: 100000, kilometre: 100000, kilometres: 100000
+  };
+  const areaToCm2 = {
+    "sq mm": 0.01, "mm2": 0.01, "mm²": 0.01,
+    "sq cm": 1, "cm2": 1, "cm²": 1,
+    "sq m": 1e4, "m2": 1e4, "m²": 1e4,
+    "ha": 1e8, "hectare": 1e8, "hectares": 1e8,
+    "sq km": 1e10, "km2": 1e10, "km²": 1e10
+  };
+
+  let rfDenom = null;
+  let rfFormula = "";
+
+  // 1) Direct R.F. = 1/N or 1:N
+  const rfMatch = cleaned.match(/(?:r\.?\s*f\.?|scale)\s*(?:is|of|=|:)?\s*1\s*[/:]\s*([\d,]+)/i)
+    || cleaned.match(/\b1\s*[/:]\s*([\d,]{2,})\b/);
+  if (rfMatch) {
+    rfDenom = parseInt(rfMatch[1].replace(/,/g, ""), 10);
+    if (rfDenom > 1) {
+      rfFormula = `Given R.F. = 1 / ${rfDenom.toLocaleString()}`;
+    }
+  }
+
+  // 2) Area equivalence (e.g. "8 sq cm" and "1.28 hectares" or "144 sq cm = 36 sq km")
+  if (!rfDenom) {
+    const areaMatches = [...cleaned.matchAll(/(\d+(?:\.\d+)?)\s*(sq\.?\s*mm|mm2|mm²|sq\.?\s*cm|cm2|cm²|sq\.?\s*m|m2|m²|ha|hectares?|sq\.?\s*km|km2|km²)\b/gi)];
+    if (areaMatches.length >= 2) {
+      const vals = areaMatches.map(m => {
+        const num = parseFloat(m[1]);
+        const uKey = m[2].toLowerCase().replace(/\./g, "").replace(/\s+/g, " ");
+        return { num, unit: m[2], cm2: num * (areaToCm2[uKey] || 1) };
+      }).sort((a, b) => a.cm2 - b.cm2);
+      const draw = vals[0];
+      const actual = vals[vals.length - 1];
+      if (draw.cm2 > 0 && actual.cm2 > draw.cm2) {
+        rfDenom = Math.round(Math.sqrt(actual.cm2 / draw.cm2));
+        rfFormula = `sqrt(${draw.num} ${draw.unit} / ${actual.num} ${actual.unit}) = 1 / ${rfDenom.toLocaleString()}`;
+      }
+    }
+  }
+
+  // 3) Linear equivalence (e.g. "5 cm = 200 km", "45 cm ... 36 km", "2 cm = 1 m")
+  if (!rfDenom) {
+    const eqMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*(cm|mm)\s*(?:=|represents?|shown by|by|long)\s*(\d+(?:\.\d+)?)\s*(km|kilometers?|kilometres?|m|meters?|metres?|dm|decimeters?)/i)
+      || cleaned.match(/(\d+(?:\.\d+)?)\s*(km|kilometers?|m|meters?)\s*(?:is|=)?\s*(?:represented|shown)\s*(?:by|as)\s*(?:a\s*line\s*)?(\d+(?:\.\d+)?)\s*(cm|mm)/i);
+    if (eqMatch) {
+      let drawNum, drawUnit, actNum, actUnit;
+      if (/cm|mm/i.test(eqMatch[2])) {
+        drawNum = parseFloat(eqMatch[1]); drawUnit = eqMatch[2].toLowerCase();
+        actNum = parseFloat(eqMatch[3]); actUnit = eqMatch[4].toLowerCase();
+      } else {
+        actNum = parseFloat(eqMatch[1]); actUnit = eqMatch[2].toLowerCase();
+        drawNum = parseFloat(eqMatch[3]); drawUnit = eqMatch[4].toLowerCase();
+      }
+      const drawCm = drawNum * (unitToCm[drawUnit] || 1);
+      const actCm = actNum * (unitToCm[actUnit] || 100);
+      if (drawCm > 0 && actCm > drawCm) {
+        rfDenom = Math.round(actCm / drawCm);
+        rfFormula = `${drawNum} ${drawUnit} / ${actNum} ${actUnit} = 1 / ${rfDenom.toLocaleString()}`;
+      }
+    }
+  }
+
+  if (!rfDenom || rfDenom < 2) return null;
+
+  // 4) Extract Maximum Distance & Main Unit
+  let maxVal = null, mainUnit = "m";
+  const maxMatch = cleaned.match(/(?:max(?:imum)?(?:\s*distance|\s*length)?|up\s*to|measure(?:\s*up\s*to)?)\s*(?:of|is|=|:)?\s*(\d+(?:\.\d+)?)\s*(km|kilometers?|kilometres?|m|meters?|metres?|dm|cm)/i);
+  if (maxMatch) {
+    maxVal = parseFloat(maxMatch[1]);
+    mainUnit = maxMatch[2].toLowerCase().replace(/kilomet(?:er|re)s?/, "km").replace(/met(?:er|re)s?/, "m");
+  } else {
+    // Fallback heuristic if "max" wasn't phrased explicitly
+    mainUnit = lower.includes("km") || lower.includes("kilometer") ? "km" : "m";
+    maxVal = mainUnit === "km" ? (rfDenom >= 500000 ? 500 : 10) : 6;
+  }
+
+  const maxCm = maxVal * (unitToCm[mainUnit] || 100);
+  const lengthCm = maxCm / rfDenom;
+
+  // Choose clean main divisions (between 4 and 12)
+  let mainDivs = 6;
+  let mainStep = maxVal / mainDivs;
+  if (maxVal <= 12 && Number.isInteger(maxVal) && maxVal >= 3) {
+    mainDivs = maxVal;
+    mainStep = 1;
+  } else {
+    for (const d of [6, 5, 10, 8, 4, 7, 9, 12]) {
+      if (maxVal % d === 0 && (maxVal / d) % 10 === 0) {
+        mainDivs = d;
+        mainStep = maxVal / d;
+        break;
+      }
+    }
+    if (mainDivs === 6 && maxVal % 6 !== 0) {
+      for (const d of [5, 6, 8, 10, 4, 7, 9, 12]) {
+        if (maxVal % d === 0) {
+          mainDivs = d;
+          mainStep = maxVal / d;
+          break;
+        }
+      }
+    }
+  }
+
+  // Sub-unit naming
+  const subUnitMap = { km: "hm", m: "dm", dm: "cm", cm: "mm" };
+  let subUnit = subUnitMap[mainUnit] || "sub";
+  if (mainStep >= 100 && mainUnit === "km") subUnit = "10 km";
+  if (mainStep >= 100 && mainUnit === "m") subUnit = "10 m";
+
+  // 5) Extract Target Readings (e.g. "4 m 6 dm", "3.7 m", "438 m", "222 km, 336 km")
+  const readings = [];
+  const afterShow = cleaned.split(/\b(?:show|indicate|mark|read\s*off)\b/i).slice(1).join(" ");
+  if (afterShow) {
+    const compMatch = afterShow.match(/(\d+(?:\.\d+)?)\s*(km|m)\s*(?:and\s*)?(\d+(?:\.\d+)?)\s*(hm|dm|cm)/i);
+    if (compMatch) {
+      const v1 = parseFloat(compMatch[1]);
+      const v2 = parseFloat(compMatch[3]);
+      readings.push({
+        label: `${v1} ${compMatch[2]} ${v2} ${compMatch[4]}`,
+        value: v1 + v2 / 10
+      });
+    } else {
+      const singleMatches = [...afterShow.matchAll(/(\d+(?:\.\d+)?)\s*(km|m|dm|hm|cm)\b/gi)];
+      singleMatches.slice(0, 4).forEach(m => {
+        const val = parseFloat(m[1]);
+        if (val > 0 && val <= maxVal) {
+          readings.push({ label: `${val} ${m[2]}`, value: val });
+        }
+      });
+    }
+  }
+
+  return {
+    type: isDiag ? "diagonal" : "plain",
+    rfDenom,
+    rfFormula,
+    lengthCm,
+    lengthFormula: `(1 / ${rfDenom.toLocaleString()}) x ${maxVal} ${mainUnit} = ${lengthCm.toFixed(2)} cm`,
+    mainDivs,
+    mainStep,
+    mainUnit,
+    subUnit,
+    readings
+  };
 }
